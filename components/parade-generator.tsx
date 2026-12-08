@@ -145,7 +145,7 @@ export function ParadeGenerator({
                   <li key={n}>
                     <Link
                       href={fixHref(i.target)}
-                      className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted"
+                      className="press-row flex min-h-12 items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted"
                     >
                       <span className="flex-1">{i.message}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

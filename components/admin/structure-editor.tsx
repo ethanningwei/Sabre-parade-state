@@ -74,7 +74,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
           <ul className="flex flex-col divide-y rounded-lg border">
             {s.camps.map((c, ci) => (
               <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
-                <button className="flex-1 py-1.5 text-left text-sm" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
+                <button className="min-h-11 flex-1 py-1.5 text-left text-sm active:opacity-70" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
                   {c.name}{" "}
                   <span className="text-xs text-muted-foreground">
                     · {c.people} people{c.post !== c.name && ` · camp ${c.post}`}

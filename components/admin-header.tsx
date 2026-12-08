@@ -4,7 +4,7 @@ import Link from "next/link";
 export function AdminHeader({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
-      <Link href="/admin" className="-ml-1 inline-flex w-fit items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/admin" className="-my-1.5 -ml-1 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground active:text-foreground">
         <ChevronLeft className="size-4" /> Admin
       </Link>
       <div className="flex items-end justify-between gap-3 px-1">

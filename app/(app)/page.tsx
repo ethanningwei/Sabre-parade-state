@@ -53,7 +53,7 @@ export default async function OverviewPage() {
           </span>
         </div>
         <StrengthDial strength={coyStrength} present={state.present} />
-        <Link href="/parade" className="-mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3 text-sm transition-colors hover:bg-muted/50">
+        <Link href="/parade" className="press-row -mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3 text-sm hover:bg-muted/50">
           <span
             className={cn(
               "flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
@@ -93,7 +93,7 @@ export default async function OverviewPage() {
           if (phase === "ROT") {
             const subIssues = issuesBySubunit.get(s.subunit.name) ?? 0;
             return (
-              <Card key={s.subunit.id} className="gap-3 px-4">
+              <Card key={s.subunit.id} className="gap-3 px-4 transition-colors duration-150 has-[>a:active]:bg-muted">
                 <Link href={`/s/${s.subunit.id}`} className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex flex-col">
@@ -116,7 +116,7 @@ export default async function OverviewPage() {
                   <ul className="-mx-4 divide-y border-t">
                     {s.camps.map((c) => (
                       <li key={c.camp.id}>
-                        <Link href={`/c/${c.camp.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/50">
+                        <Link href={`/c/${c.camp.id}`} className="press-row flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-muted/50">
                           <span className="flex min-w-0 flex-1 flex-col">
                             <span className="text-sm font-medium">
                               {c.camp.name}
@@ -144,7 +144,7 @@ export default async function OverviewPage() {
           const subIssues = issuesBySubunit.get(s.subunit.name) ?? 0;
           const mine = viewer.role === "guardcomm" && viewer.subunitId === s.subunit.id;
           return (
-            <Link key={s.subunit.id} href={`/s/${s.subunit.id}`}>
+            <Link key={s.subunit.id} href={`/s/${s.subunit.id}`} className="press rounded-2xl">
               <Card className="gap-3 px-4 transition-colors hover:bg-muted/50">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">

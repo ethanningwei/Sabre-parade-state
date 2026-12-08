@@ -157,7 +157,7 @@ function StatusForm({
             type="button"
             onClick={() => choose(s)}
             className={cn(
-              "flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-semibold transition-colors",
+              "press flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-semibold",
               status === s
                 ? s === "PRESENT"
                   ? "border-present bg-present text-background"
@@ -183,13 +183,13 @@ function StatusForm({
             autoComplete="off"
           />
           {reasonMatches.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {reasonMatches.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setOtherReason(r)}
-                  className="rounded-full border bg-muted/50 px-2.5 py-1 text-xs hover:bg-muted"
+                  className="press relative inline-flex h-9 items-center rounded-full border bg-muted/50 px-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-muted active:bg-muted"
                 >
                   {r}
                 </button>

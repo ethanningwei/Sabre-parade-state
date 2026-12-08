@@ -87,7 +87,7 @@ export function DutiesView({
     return (
       <li key={d.id}>
         <button
-          className="flex w-full items-center gap-3 px-3 py-3 text-left disabled:cursor-default"
+          className="press-row flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left disabled:cursor-default disabled:active:bg-transparent"
           onClick={() => setEditing(d)}
           disabled={!editable}
         >
@@ -268,7 +268,7 @@ function DutyForm({
               type="button"
               onClick={() => setType(t)}
               className={cn(
-                "h-12 rounded-xl border text-sm font-semibold transition-colors",
+                "press h-12 rounded-xl border text-sm font-semibold",
                 type === t ? "border-duty bg-duty text-background" : "bg-background hover:bg-muted",
               )}
             >
@@ -306,7 +306,7 @@ function DutyForm({
                   <li key={p.id}>
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                      className="press-row flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
                       onClick={() => {
                         setPersonId(p.id);
                         setSearch("");
@@ -323,7 +323,7 @@ function DutyForm({
               </ul>
             )}
             {!isSol && (
-              <button type="button" className="w-fit text-xs text-primary" onClick={() => setOutsider(true)}>
+              <button type="button" className="-my-2 inline-flex min-h-11 w-fit items-center text-sm text-primary active:opacity-70" onClick={() => setOutsider(true)}>
                 Not on our roster (another coy)?
               </button>
             )}
@@ -339,7 +339,7 @@ function DutyForm({
               <Input value={name} onChange={(e) => setName(e.target.value.toUpperCase())} className="h-11" placeholder="TAN AH KOW" />
             </Field>
           </div>
-          <button type="button" className="w-fit text-xs text-primary" onClick={() => setOutsider(false)}>
+          <button type="button" className="-my-2 inline-flex min-h-11 w-fit items-center text-sm text-primary active:opacity-70" onClick={() => setOutsider(false)}>
             Pick from our roster instead
           </button>
         </div>

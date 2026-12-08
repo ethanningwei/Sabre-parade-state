@@ -48,7 +48,7 @@ export default async function HistoryPage() {
               const strength = /^Total Strength: (.+)$/m.exec(r.text)?.[1];
               return (
                 <li key={r.id}>
-                  <Link href={`/history/${r.id}`} className="flex items-center gap-3 px-3 py-3 hover:bg-muted/50">
+                  <Link href={`/history/${r.id}`} className="press-row flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">
                         CAA {r.caaTime}H{" "}

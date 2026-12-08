@@ -33,7 +33,7 @@ export default async function CampPage({ params, searchParams }: PageProps<"/c/[
       <div className="flex items-center justify-between gap-3">
         <Link
           href={`/s/${sub.subunit.id}`}
-          className="-ml-1 inline-flex w-fit items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground"
+          className="-ml-1 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground active:text-foreground"
         >
           <ChevronLeft className="size-4" />
           {sub.subunit.name}

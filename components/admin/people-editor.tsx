@@ -50,7 +50,7 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
         <select
           value={campFilter}
           onChange={(e) => setCampFilter(e.target.value)}
-          className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3"
+          className="h-11 min-w-0 flex-1 rounded-xl border bg-card px-3"
         >
           <option value="all">All camps</option>
           {camps.map((c) => (
@@ -59,18 +59,18 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
             </option>
           ))}
         </select>
-        <Button onClick={() => setEditing("new")}>
+        <Button onClick={() => setEditing("new")} className="h-11">
           <Plus /> Add
         </Button>
       </div>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 bg-card pl-9 dark:bg-card" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-11 bg-card pl-9 dark:bg-card" />
       </div>
       <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
         {visible.map((p) => (
           <li key={p.id}>
-            <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => setEditing(p)}>
+            <button className="press-row flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50" onClick={() => setEditing(p)}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">
                   <span className="text-muted-foreground">{p.rank || "—"}</span> {p.name}

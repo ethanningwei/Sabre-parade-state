@@ -33,7 +33,7 @@ export function UserMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Account">
+      <DropdownMenuTrigger className="press -m-1.5 rounded-full p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Account">
         <Avatar>
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
