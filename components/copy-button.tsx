@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { buzzError, buzzSuccess } from "@/components/tg/webapp";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 
@@ -34,10 +35,14 @@ export function CopyButton({
       {...props}
       onClick={async () => {
         if (await copyText(text)) {
+          buzzSuccess();
           setCopied(true);
           toast.success("Copied. Paste it into Telegram.");
           setTimeout(() => setCopied(false), 2000);
-        } else toast.error("Couldn't copy. Select the text and copy it manually.");
+        } else {
+          buzzError();
+          toast.error("Couldn't copy. Select the text and copy it manually.");
+        }
       }}
     >
       {copied ? <Check /> : <Copy />}

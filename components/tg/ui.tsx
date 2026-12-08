@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import { TickLink } from "./tick-link";
 
 // Layout pieces every Mini App screen shares: a group with a small heading
 // (Telegram's settings style), an empty state, and a skeleton block.
@@ -57,7 +57,7 @@ export function Segmented({ items, label }: { items: { href: string; label: stri
   return (
     <nav aria-label={label} className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-xl bg-muted p-0.5">
       {items.map((t) => (
-        <Link
+        <TickLink
           key={t.href}
           href={t.href}
           replace
@@ -69,7 +69,7 @@ export function Segmented({ items, label }: { items: { href: string; label: stri
         >
           {t.label}
           {!!t.count && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", t.on ? "bg-primary text-primary-foreground" : "bg-card")}>{t.count}</span>}
-        </Link>
+        </TickLink>
       ))}
     </nav>
   );

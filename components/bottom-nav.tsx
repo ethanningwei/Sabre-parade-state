@@ -3,6 +3,7 @@
 import { ClipboardList, History, LayoutGrid, Settings, Shield, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { tick } from "@/components/tg/webapp";
 import { cn } from "@/lib/utils";
 
 export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSubunitId: string | null }) {
@@ -27,6 +28,7 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
             <li key={href} className="flex-1">
               <Link
                 href={href}
+                onClick={() => !active && tick()}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
