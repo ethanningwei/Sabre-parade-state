@@ -282,6 +282,7 @@
     animation: stamp-in 240ms var(--ease-out) both;
   }
   .ring-in {
+    transform-box: fill-box;
     transform-origin: center;
     animation: stamp-in 240ms var(--ease-out) both;
   }
