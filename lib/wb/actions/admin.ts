@@ -15,7 +15,7 @@ import { rosterContaining } from "@/lib/wb/roster";
 
 const id = z.uuid();
 
-// requireFeature() runs outside run(), so a disabled feature is a real 404 rather than an error message.
+// requireFeature() comes before memberAction, so a disabled feature is a real 404 rather than an error message.
 // The writes check who may make them (lib/wb/admin.ts); `done` drops what they return.
 const done = (res: Parameters<typeof unwrap>[0]) => {
   unwrap(res);

@@ -119,7 +119,7 @@ describe("every whereabouts entry point is guarded", () => {
     const readers = helpers.match(/^export async function (fromTelegram|forgetFromTelegram)\(\)[^{]*\{\n\s+if \(!isEnabled\("WHEREABOUTS"\)\) return/gm) ?? [];
     expect(readers).toHaveLength(2);
     // the only setter is called from the guarded action's path
-    expect(readFileSync(join(root, "lib/wb/actions/parade.ts"), "utf8")).toMatch(/requireFeature\(\);\n\s+return run/);
+    expect(readFileSync(join(root, "lib/wb/actions/parade.ts"), "utf8")).toMatch(/requireFeature\(\);\n\s+return memberAction\(/);
   });
 
   // The links from v1's camp screen into the Mini App (2026-10-17): v1 reaches
@@ -177,5 +177,15 @@ describe("every whereabouts entry point is guarded", () => {
     const guarded = src.match(/^export async function \w+\([^)]*\)[^{]*\{\n\s+requireFeature\(\);/gm) ?? [];
     expect(actions.length).toBeGreaterThan(0);
     expect(guarded.length).toBe(actions.length);
+  });
+
+  // ...and then goes through memberAction (lib/wb/action.ts): signed in (or the
+  // screen checked) before anything else, a refusal shown as words
+  it.each(files(join(root, "lib/wb/actions")))("every action in %s returns memberAction(…)", (f) => {
+    const src = readFileSync(f, "utf8");
+    const actions = src.match(/^export async function \w+/gm) ?? [];
+    const gated = src.match(/^export async function \w+\([^)]*\)[^{]*\{\n\s+requireFeature\(\);\n(\s+requireFeature\("\w+"\);\n)?\s+return memberAction\(/gm) ?? [];
+    expect(gated.length).toBe(actions.length);
+    expect(src).not.toMatch(/\brun\(/);
   });
 });
