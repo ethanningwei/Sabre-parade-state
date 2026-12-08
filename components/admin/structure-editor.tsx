@@ -71,7 +71,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
               <Pencil />
             </Button>
           </div>
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="flex flex-col divide-y rounded-sm border">
             {s.camps.map((c, ci) => (
               <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
                 <button className="min-h-11 flex-1 py-1.5 text-left text-sm active:opacity-70" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
