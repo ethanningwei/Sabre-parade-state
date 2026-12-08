@@ -42,7 +42,6 @@ export function StatusSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
-        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted" />
         <SheetHeader className="pb-2">
           <SheetTitle className="text-lg">
             {single ? (

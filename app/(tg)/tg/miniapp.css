@@ -60,15 +60,17 @@
     animation-delay: 60ms;
   }
   /* press feedback on rows, tiles and buttons */
+  /* the same press as globals.css's `press` (Button has it built in): both set
+     `scale`, so a Button that also carries .tg-press doesn't press twice */
   .tg-app .tg-press {
     transition:
-      transform 120ms ease-out,
+      scale 160ms var(--ease-out),
       background-color 150ms ease-out,
       border-color 150ms ease-out,
       opacity 150ms ease-out;
   }
-  .tg-app .tg-press:active:not(:disabled) {
-    transform: scale(0.98);
+  .tg-app .tg-press:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
   }
   .tg-app .tg-skeleton {
     animation: tg-pulse 1.4s ease-in-out infinite;
