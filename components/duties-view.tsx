@@ -392,12 +392,12 @@ function DutyForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button size="lg" className="h-12 text-base" onClick={save} disabled={pending || !ready}>
+        <Button size="lg" onClick={save} disabled={pending || !ready}>
           {pending && <Loader2 className="animate-spin" />}
           Save
         </Button>
         {duty && (
-          <Button size="lg" variant="destructive" className="h-12" onClick={end} disabled={pending}>
+          <Button size="lg" variant="destructive" onClick={end} disabled={pending}>
             Finished serving: remove
           </Button>
         )}

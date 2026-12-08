@@ -59,7 +59,7 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
             </option>
           ))}
         </select>
-        <Button onClick={() => setEditing("new")} className="h-10">
+        <Button onClick={() => setEditing("new")}>
           <Plus /> Add
         </Button>
       </div>
@@ -152,7 +152,6 @@ function PersonForm({
       </div>
       <Button
         size="lg"
-        className="h-12"
         disabled={pending || !rank.trim() || !name.trim() || !campId}
         onClick={() =>
           startTransition(async () => {
@@ -168,7 +167,7 @@ function PersonForm({
         Save
       </Button>
       {person && (
-        <Button variant="destructive" disabled={pending} onClick={() => setConfirmRemove(true)}>
+        <Button size="lg" variant="destructive" disabled={pending} onClick={() => setConfirmRemove(true)}>
           <UserMinus /> Remove from roster
         </Button>
       )}

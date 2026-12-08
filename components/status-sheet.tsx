@@ -247,7 +247,7 @@ function StatusForm({
         </div>
       )}
 
-      <Button size="lg" className="h-12 text-base" onClick={save} disabled={pending}>
+      <Button size="lg" onClick={save} disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Save
       </Button>

@@ -121,7 +121,7 @@ export function ParadeGenerator({
         </div>
       </div>
 
-      <Button size="lg" className="h-12 text-base" onClick={generate} disabled={generating || !date || !time}>
+      <Button size="lg" onClick={generate} disabled={generating || !date || !time}>
         {generating ? <Loader2 className="animate-spin" /> : result ? <RefreshCw /> : null}
         {result ? "Regenerate" : "Generate parade state"}
       </Button>

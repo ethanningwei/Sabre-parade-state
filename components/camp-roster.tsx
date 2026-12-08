@@ -151,7 +151,7 @@ export function CampRoster({
           {editable && (
             <Button
               variant={selecting ? "secondary" : "outline"}
-              className="h-10 shrink-0"
+              className="shrink-0"
               onClick={() => {
                 setSelecting((s) => !s);
                 setSelected(new Set());

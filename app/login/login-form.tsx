@@ -44,7 +44,7 @@ export function LoginForm() {
           {state.error}
         </p>
       )}
-      <Button type="submit" size="lg" className="h-12 text-base" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Sign in
       </Button>

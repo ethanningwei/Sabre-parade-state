@@ -32,7 +32,7 @@ function TelegramOnly({ bot }: { bot: string }) {
         Sabre opens from Telegram. Open <span className="font-medium">@{bot}</span>, then tap{" "}
         <span className="font-medium">Parade state</span>.
       </p>
-      <a href={miniAppLink(bot)} className={buttonVariants({ size: "lg", className: "h-12 text-base" })}>
+      <a href={miniAppLink(bot)} className={buttonVariants({ size: "lg" })}>
         Open @{bot}
       </a>
       <p className="text-xs text-muted-foreground">Not registered yet? Open the bot and tap Start.</p>

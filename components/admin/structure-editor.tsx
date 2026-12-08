@@ -50,7 +50,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
     <div className="flex flex-col gap-4">
       {subunits.map((s, si) => (
         <section key={s.id} className="flex flex-col gap-2 rounded-2xl bg-card p-3">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <p className="flex-1 font-semibold">
               {s.name}
               {s.isHq && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">HQ</span>}
@@ -73,7 +73,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
           </div>
           <ul className="flex flex-col divide-y rounded-lg border">
             {s.camps.map((c, ci) => (
-              <li key={c.id} className="flex items-center gap-1 px-3 py-1.5">
+              <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
                 <button className="flex-1 py-1.5 text-left text-sm" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
                   {c.name}{" "}
                   <span className="text-xs text-muted-foreground">
@@ -198,12 +198,13 @@ function EditForm({
           </select>
         </div>
       )}
-      <Button size="lg" className="h-12" onClick={save} disabled={pending || !name.trim()}>
+      <Button size="lg" onClick={save} disabled={pending || !name.trim()}>
         {pending && <Loader2 className="animate-spin" />}
         Save
       </Button>
       {editing.kind === "subunit" && (
         <Button
+          size="lg"
           variant="destructive"
           disabled={pending || editing.sub.camps.length > 0}
           onClick={() => act(() => deleteSubunit(editing.sub.id), "Subunit deleted")}
@@ -213,6 +214,7 @@ function EditForm({
       )}
       {editing.kind === "camp" && (
         <Button
+          size="lg"
           variant="destructive"
           disabled={pending || editing.camp.people > 0}
           onClick={() => act(() => deleteCamp(editing.camp.id), "Camp deleted")}
