@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { camp, coy, subunit } from "@/lib/db/schema";
 import { loadSnapshot } from "@/lib/data/snapshot";
+import type { CoySnapshot } from "@/lib/parade";
 import { toSgt } from "@/lib/parade/time";
 import { wbAssignment, wbMinManning, wbRecord, wbShiftOverride, wbShiftPattern } from "@/lib/wb/db/schema";
 import {
@@ -134,13 +135,36 @@ async function coyOf(campIds: readonly string[]) {
 }
 
 /**
+ * Where a forecast's slow-moving reads come from: the v1 snapshot of the coy
+ * that owns some camps, the patterns, the minimums and the camps. Two adapters:
+ * straight from the database (DB_READS: cards, writes, the evening round), and
+ * a page's per-request memo (lib/wb/page-data.ts PAGE_READS), so a page that
+ * draws several views reads each once. The timeline is always read fresh.
+ */
+export interface ForecastReads {
+  snapshot(campIds: readonly string[]): Promise<CoySnapshot>;
+  patterns(): Promise<Map<string, ShiftPattern>>;
+  minimums(): Promise<Map<string, Minimum>>;
+  camps(): Promise<CampInfo[]>;
+}
+
+export const DB_READS: ForecastReads = {
+  async snapshot(campIds) {
+    const owner = await coyOf(campIds);
+    if (!owner) throw new Error("No coy for those camps");
+    return loadSnapshot(owner);
+  },
+  patterns: () => loadPatterns(),
+  minimums: () => loadMinimums(),
+  camps: () => campsInfo(),
+};
+
+/**
  * Everything the forecast needs for a range of days: the v1 parade state now
  * of the coy that owns these camps, the patterns, and the timeline.
  */
-export async function forecastInput(range: Range, campIds: readonly string[], now: Date = new Date()): Promise<ForecastInput> {
-  const owner = await coyOf(campIds);
-  if (!owner) throw new Error("No coy for those camps");
-  const [base, patterns, records, assignments] = await Promise.all([loadSnapshot(owner), loadPatterns(), timelineRows(range), assignmentRows(range)]);
+export async function forecastInput(range: Range, campIds: readonly string[], now: Date = new Date(), reads: ForecastReads = DB_READS): Promise<ForecastInput> {
+  const [base, patterns, records, assignments] = await Promise.all([reads.snapshot(campIds), reads.patterns(), timelineRows(range), assignmentRows(range)]);
   return { base, now, patterns, records, assignments };
 }
 
@@ -197,11 +221,8 @@ export function forecastScope(grants: readonly GrantRow[], camps: readonly CampI
   return camps.filter((c) => campAccess({ grants }, { subunitId: c.subunitId, campId: c.id }).forecast);
 }
 
-export async function grid(campIds: readonly string[], from = todaySgt(), days = FORECAST_DAYS, now: Date = new Date()): Promise<GridRow[]> {
-  const dates = nextDays(from, days);
-  const range = { startAt: dayRange(dates[0]).startAt, endAt: dayRange(dates.at(-1)!).endAt };
-  const [input, minimums] = await Promise.all([forecastInput(range, campIds, now), loadMinimums()]);
-  return forecastGrid(input, campIds, dates, minimums);
+export async function grid(campIds: readonly string[], from = todaySgt(), days = FORECAST_DAYS, now: Date = new Date(), reads: ForecastReads = DB_READS): Promise<GridRow[]> {
+  return (await forecastViews({ grid: { campIds, from, days } }, now, reads)).rows;
 }
 
 export interface DayCamp {
@@ -218,9 +239,32 @@ export interface DayCamp {
 }
 
 /** One day for some camps: on shift or not, strength against the minimum, who's away. Statuses are on the man's own pages, not here (2026-10-27). */
-export async function dayView(campIds: readonly string[], date: string, now: Date = new Date()): Promise<DayCamp[]> {
+export async function dayView(campIds: readonly string[], date: string, now: Date = new Date(), reads: ForecastReads = DB_READS): Promise<DayCamp[]> {
+  return (await forecastViews({ day: { campIds, date } }, now, reads)).days;
+}
+
+/**
+ * Manpower's views from one read: the grid of some camps over days from a
+ * date, and one day of others (either may be left out). The timeline is read
+ * once over both ranges; the snapshot, patterns, minimums and camps once.
+ */
+export async function forecastViews(
+  want: { grid?: { campIds: readonly string[]; from?: string; days?: number }; day?: { campIds: readonly string[]; date: string } },
+  now: Date = new Date(),
+  reads: ForecastReads = DB_READS,
+): Promise<{ rows: GridRow[]; days: DayCamp[] }> {
+  const g = want.grid?.campIds.length ? want.grid : null;
+  const d = want.day?.campIds.length ? want.day : null;
+  if (!g && !d) return { rows: [], days: [] };
+  const dates = g ? nextDays(g.from ?? todaySgt(now), g.days ?? FORECAST_DAYS) : [];
+  const ranges = [...(g ? [dayRange(dates[0]), dayRange(dates.at(-1)!)] : []), ...(d ? [dayRange(d.date)] : [])];
+  const range = { startAt: new Date(Math.min(...ranges.map((r) => r.startAt.getTime()))), endAt: new Date(Math.max(...ranges.map((r) => r.endAt!.getTime()))) };
+  const [input, minimums, camps] = await Promise.all([forecastInput(range, [...(g?.campIds ?? []), ...(d?.campIds ?? [])], now, reads), reads.minimums(), d ? reads.camps() : []]);
+  return { rows: g ? forecastGrid(input, g.campIds, dates, minimums) : [], days: d ? dayOf(input, minimums, camps, d.campIds, d.date, now) : [] };
+}
+
+function dayOf(input: ForecastInput, minimums: Map<string, Minimum>, camps: readonly CampInfo[], campIds: readonly string[], date: string, now: Date): DayCamp[] {
   const range = dayRange(date);
-  const [input, minimums, camps] = await Promise.all([forecastInput(range, campIds, now), loadMinimums(), campsInfo()]);
   const manning = new Map(manningOf(snapshotFor(input, range)).map((m) => [m.campId, m]));
   // the away list includes pending requests (flagged); the strength doesn't
   const withPending = new Map(manningOf(snapshotFor(input, range, { pending: true })).map((m) => [m.campId, m]));

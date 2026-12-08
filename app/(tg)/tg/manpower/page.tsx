@@ -11,9 +11,9 @@ import { manAccess, screens } from "@/lib/wb/domain/access";
 import { nextDays } from "@/lib/wb/domain/forecast";
 import { WEEKDAY_NAMES, weekdayOf } from "@/lib/wb/domain/shifts";
 import { dayMonthYear, todaySgt } from "@/lib/wb/domain/timeline";
-import { campsInfo, dayView, FORECAST_DAYS, forecastScope, grid } from "@/lib/wb/forecast-data";
+import { FORECAST_DAYS, forecastScope, forecastViews, type dayView, type grid } from "@/lib/wb/forecast-data";
 import { place } from "@/lib/wb/format";
-import { currentPhase } from "@/lib/wb/phase";
+import { PAGE_READS, pageCamps, pagePhase } from "@/lib/wb/page-data";
 import { paradeStatusesOf, type ParadeStatus } from "@/lib/wb/projection-status";
 
 type Search = { date?: string | string[]; camp?: string | string[]; view?: string | string[] };
@@ -34,16 +34,18 @@ export default async function ManpowerPage({ searchParams }: { searchParams: Pro
   const raw = one(sp.date);
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : today;
   const only = one(sp.camp);
-  const phase = await currentPhase();
+  const phase = await pagePhase();
   const rot = phase.phase === "ROT";
   const gridView = one(sp.view) === "grid" && !rot;
 
-  const scoped = forecastScope(member.grants, await campsInfo()).filter((c) => !phase.hidden.has(c.id) && (!only || c.id === only));
+  const scoped = forecastScope(member.grants, await pageCamps()).filter((c) => !phase.hidden.has(c.id) && (!only || c.id === only));
   const guardrooms = scoped.filter((c) => !c.isHq);
-  const [rows, days] = await Promise.all([
-    guardrooms.length && !rot ? grid(guardrooms.map((c) => c.id)) : [],
-    !gridView && scoped.length ? dayView(scoped.map((c) => c.id), date) : [],
-  ]);
+  // the 14-day grid (its dots head the Day view too) and the chosen day, from one read
+  const { rows, days } = await forecastViews(
+    { grid: !rot ? { campIds: guardrooms.map((c) => c.id) } : undefined, day: !gridView ? { campIds: scoped.map((c) => c.id), date } : undefined },
+    new Date(),
+    PAGE_READS,
+  );
   // today, projection on: whether each standing record has reached the parade state
   const parade =
     !gridView && date === today

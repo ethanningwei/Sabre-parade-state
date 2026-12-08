@@ -260,6 +260,12 @@ describe("manning on cards, the forecast and the digest (DB)", () => {
     const [slrDay] = await data.dayView([ids.slr], day(2));
     expect(slrDay.short).toBe(true);
     expect(slrDay.away.find((a) => a.personId === slrPeople[0])).toMatchObject({ what: "OFF", recordId: id, pending: false });
+    // Manpower draws both from one read: the same views, the day inside the grid's range or not
+    const both = await data.forecastViews({ grid: { campIds: [ids.slr], from: day(1), days: 3 }, day: { campIds: [ids.slr], date: day(2) } });
+    expect(both).toEqual({ rows: [row], days: [slrDay] });
+    const later = await data.forecastViews({ grid: { campIds: [ids.slr], from: day(1), days: 3 }, day: { campIds: [ids.slr], date: day(9) } });
+    expect(later).toEqual({ rows: [row], days: await data.dayView([ids.slr], day(9)) });
+    expect(await data.forecastViews({ grid: { campIds: [] }, day: { campIds: [], date: day(2) } })).toEqual({ rows: [], days: [] });
   });
 
   it("the evening digest lists camps below minimum tomorrow", async (ctx) => {

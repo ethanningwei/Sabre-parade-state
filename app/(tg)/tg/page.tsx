@@ -17,13 +17,13 @@ import { isWaiting } from "@/lib/wb/domain/roster-flow";
 import { todaySgt } from "@/lib/wb/domain/timeline";
 import { waitingCount } from "@/lib/wb/admin-data";
 import { openReportsFor } from "@/lib/wb/conduct-data";
-import { campsInfo, forecastScope, grid } from "@/lib/wb/forecast-data";
+import { forecastScope, grid } from "@/lib/wb/forecast-data";
+import { PAGE_READS, pageCamps, pagePhase } from "@/lib/wb/page-data";
 import { place } from "@/lib/wb/format";
 import { rosterSelf } from "@/lib/wb/me";
 import { profileOf } from "@/lib/wb/members";
 import { paradeIssueCount } from "@/lib/wb/parade-link";
 import { backFor } from "@/lib/wb/projection-back";
-import { currentPhase } from "@/lib/wb/phase";
 import { nowAndNext, onensOwedFor, pendingFor, type RecordView } from "@/lib/wb/records";
 import { assignmentsOf, openRequests } from "@/lib/wb/rf-data";
 
@@ -39,7 +39,7 @@ export default async function TgHome() {
   if (!member.registeredAt) redirect("/tg/register");
   if (isWaiting(member)) redirect("/tg/waiting");
   const sees = screens(member);
-  const rot = (await currentPhase()).phase === "ROT";
+  const rot = (await pagePhase()).phase === "ROT";
   const { inbox: decides, manpower, roster, parade } = sees;
   const hoto = sees.hoto && !rot;
   const rf = sees.rf && !rot;
@@ -162,10 +162,10 @@ export default async function TgHome() {
 
 /** Today's and tomorrow's strength for the member's guardrooms, for the Needs you card. Never breaks Home. */
 async function shortSoon(grants: readonly GrantRow[], today: string, now: Date): Promise<GridRow[]> {
-  const ids = forecastScope(grants, await campsInfo())
+  const ids = forecastScope(grants, await pageCamps())
     .filter((c) => !c.isHq)
     .map((c) => c.id);
-  return ids.length ? grid(ids, today, 2, now).catch(() => []) : [];
+  return ids.length ? grid(ids, today, 2, now, PAGE_READS).catch(() => []) : [];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
