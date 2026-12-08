@@ -7,17 +7,13 @@ import { getCoy } from "@/lib/data/snapshot";
 import { db } from "@/lib/db";
 import { camp, coy, person, subunit } from "@/lib/db/schema";
 import { savePersonCore, removePersonCore } from "@/lib/core/people";
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/errors";
 import { isEnabled } from "@/lib/flags";
 import { sendToTelegram, TelegramError } from "@/lib/telegram";
 import { audit, run, UserError } from "./shared";
 
 const id = z.string().uuid();
 const name = (what: string) => z.string().trim().min(1, `${what} is required`).max(100);
-
-function uniqueViolation(e: unknown): boolean {
-  const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
 
 // ---------------------------------------------------------------- coy settings
 
@@ -86,7 +82,7 @@ export async function createSubunit(raw: { name: string; isHq: boolean }) {
         .returning();
       await audit(db, viewer, "create-subunit", "subunit", row.id, null, row);
     } catch (e) {
-      if (uniqueViolation(e)) throw new UserError(`'${input.name}' already exists.`);
+      if (isUniqueViolation(e)) throw new UserError(`'${input.name}' already exists.`);
       throw e;
     }
     return undefined;
@@ -102,7 +98,7 @@ export async function renameSubunit(subunitId: string, newName: string) {
       await audit(db, viewer, "rename-subunit", "subunit", subunitId, null, { name: n });
       if (!row) throw new UserError("Not found.");
     } catch (e) {
-      if (uniqueViolation(e)) throw new UserError(`'${n}' already exists.`);
+      if (isUniqueViolation(e)) throw new UserError(`'${n}' already exists.`);
       throw e;
     }
     return undefined;
@@ -162,7 +158,7 @@ export async function createCamp(raw: { subunitId: string; name: string; post: s
         .returning();
       await audit(db, viewer, "create-camp", "camp", row.id, null, row);
     } catch (e) {
-      if (uniqueViolation(e)) throw new UserError(`A camp called '${input.name}' already exists. Camp names must be unique.`);
+      if (isUniqueViolation(e)) throw new UserError(`A camp called '${input.name}' already exists. Camp names must be unique.`);
       throw e;
     }
     return undefined;
@@ -196,7 +192,7 @@ export async function updateCamp(raw: { campId: string; name: string; subunitId:
         .where(eq(camp.id, input.campId));
       await audit(db, viewer, "update-camp", "camp", input.campId, before, input);
     } catch (e) {
-      if (uniqueViolation(e)) throw new UserError(`A camp called '${input.name}' already exists.`);
+      if (isUniqueViolation(e)) throw new UserError(`A camp called '${input.name}' already exists.`);
       throw e;
     }
     return undefined;
@@ -235,7 +231,7 @@ export async function deleteCamp(campId: string) {
         await tx.delete(camp).where(eq(camp.id, campId));
       });
     } catch (e) {
-      if ((e as { code?: string })?.code === "23503" || (e as { cause?: { code?: string } })?.cause?.code === "23503") {
+      if (isForeignKeyViolation(e)) {
         throw new UserError("Someone is still serving Extra/RF/SOL at this camp. Remove them first.");
       }
       throw e;

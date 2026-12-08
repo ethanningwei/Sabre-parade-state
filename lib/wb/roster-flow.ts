@@ -5,7 +5,7 @@ import { endDutyCore } from "@/lib/core/duties";
 import type { Tx } from "@/lib/core/audit";
 import { db } from "@/lib/db";
 import { absence, camp, duty, person, subunit } from "@/lib/db/schema";
-import { UserError } from "@/lib/errors";
+import { isUniqueViolation, UserError } from "@/lib/errors";
 import { Refusal } from "@/lib/wb/core";
 import { wbAssignment, wbGrant, wbMember, wbProjection, wbRecord } from "@/lib/wb/db/schema";
 import { RANKS } from "@/lib/wb/domain/roles";
@@ -15,7 +15,8 @@ import { STANDING_STATES } from "@/lib/wb/domain/rules";
 import { place } from "@/lib/wb/format";
 import { rolesForCamp } from "@/lib/wb/phase";
 import { ensureProjectorUser, PROJECTOR_USER } from "@/lib/wb/projection";
-import { memberLabel, personWhere, type Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { memberLabel, personWhere } from "@/lib/wb/records";
 import { recountRequest } from "@/lib/wb/rf";
 import { courier as liveCourier, type Courier } from "@/lib/wb/telegram/courier";
 import { joinWrite, write, type Acting, type By, type Change } from "@/lib/wb/write";
@@ -41,12 +42,6 @@ export interface Removal {
 const REASON = "removed from roster";
 
 /** A Write always hands over its transaction; v1's cores want it typed as one. */
-const asTx = (t: Db) => t as Tx;
-
-function uniqueViolation(e: unknown): boolean {
-  const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
 
 // ------------------------------------------------------------------ remove
 
@@ -108,7 +103,7 @@ export interface Cleanup {
  * nothing: the Write redraws the cards once it commits (redrawAfter).
  */
 export async function cleanupWhereabouts({ tx: t, audit: write }: Change, by: By, personId: string, removal: Removal, now: Date = new Date()): Promise<Cleanup> {
-  const tx = asTx(t);
+  const tx = t;
   const memberId = "actor" in by ? by.actor.id : null;
   const audit = (action: string, entity: string, entityId: string, before: unknown, after: Record<string, unknown> = {}) =>
     write({ action, entity, entityId, before, after: { ...after, reason: REASON } });
@@ -176,7 +171,7 @@ export async function removeFromRoster(courier: Courier, by: Acting, personId: s
   return write(courier, by, {
     parade: true,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const p = await personWhere(personId, tx);
       if (!p) throw new Refusal("He's no longer on the roster.");
       // by where he stands only: removalRefusal says why not yourself
@@ -251,7 +246,7 @@ async function link({ tx, audit }: Change, memberId: string, personId: string) {
       .where(and(eq(wbMember.id, memberId), isNull(wbMember.personId), eq(wbMember.active, true)))
       .returning({ id: wbMember.id });
   } catch (e) {
-    if (uniqueViolation(e)) throw new Refusal("Someone else is already registered as that person.");
+    if (isUniqueViolation(e)) throw new Refusal("Someone else is already registered as that person.");
     throw e;
   }
   if (!rows.length) throw new Refusal("Someone has just added him.");
@@ -322,7 +317,7 @@ export async function addToRoster(courier: Courier, by: Acting, input: NewRoster
   return write(courier, by, {
     parade: false,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const w = await waitingMember(tx, by.actor, input.memberId);
       const { target, values } = await checkPerson(tx, by.actor, input);
       await refuseDuplicate(tx, target, values.name, "Link him to that person, or add a surname.");
@@ -344,7 +339,7 @@ export async function linkToRoster(courier: Courier, by: Acting, memberId: strin
   return write(courier, by, {
     parade: false,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const w = await waitingMember(tx, by.actor, memberId);
       const p = await personWhere(personId, tx);
       if (!p) throw new Refusal("That person is no longer on the roster.");
@@ -372,7 +367,7 @@ export async function addPersonToRoster(by: Acting, input: PersonInput) {
   return write(null, by, {
     parade: false,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const { target, values } = await checkPerson(tx, by.actor, input);
       await refuseDuplicate(tx, target, values.name, "Add a surname to tell them apart.");
       await ensureProjectorUser(tx);
@@ -393,7 +388,7 @@ export async function editRosterPerson(by: Acting, personId: string, input: Pers
   return write(null, by, {
     parade: true,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const p = await personWhere(personId, tx);
       if (!p) throw new Refusal("He's no longer on the roster.");
       if (!inReach(reach(by.actor, "roster"), p)) throw new Refusal(`${p.rank} ${p.name} isn't in your platoon or camp.`);

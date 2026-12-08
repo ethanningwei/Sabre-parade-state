@@ -1,7 +1,6 @@
 import "server-only";
 import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { Tx } from "@/lib/core/audit";
 import { removePersonCore } from "@/lib/core/people";
 import { db } from "@/lib/db";
 import { camp, person, subunit } from "@/lib/db/schema";
@@ -103,7 +102,7 @@ export async function retireOrd(courier: Courier, now: Date, today: string): Pro
       const res = await write(courier, ORD, {
         parade: true,
         async change(c) {
-          const tx = c.tx as Tx;
+          const tx = c.tx;
           if (await lastAdmin(tx, m.memberId)) return { kept: true as const, cleanup: null };
           let cleanup: Cleanup | null = null;
           if (m.personId) {

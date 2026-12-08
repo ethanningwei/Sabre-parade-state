@@ -1,23 +1,19 @@
 import "server-only";
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import { camp, coy, subunit } from "@/lib/db/schema";
+import { isUniqueViolation } from "@/lib/errors";
 import { Refusal } from "@/lib/wb/core";
 import { wbCommanderChat, wbCoyChat, wbGrant, wbMember } from "@/lib/wb/db/schema";
 import { coyChatAccess, onlyCampScope, platoonAccess, screens } from "@/lib/wb/domain/access";
 import { COY_CHAT_LABEL, type CoyChatKind } from "@/lib/wb/domain/conducts";
 import { linkedToSomeoneElse, TAKEN_MESSAGE } from "@/lib/wb/domain/registration";
 import type { WbRole } from "@/lib/wb/domain/roles";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 import { rosterPerson } from "@/lib/wb/roster";
 import { write, type Acting } from "@/lib/wb/write";
 
 // Members, grants and commanders' chats: the admin's writes (Mini App ›
 // Admin) and /here. None of them is on the parade state.
-
-function uniqueViolation(e: unknown): boolean {
-  const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
 
 function mustBeAdmin(by: Acting) {
   if (!screens(by.actor).admin) throw new Refusal("You don't have permission to do that.");
@@ -43,7 +39,7 @@ export async function linkMember(by: Acting, memberId: string, personId: string)
       try {
         await tx.update(wbMember).set({ personId: p.personId, source: "ROSTER" }).where(eq(wbMember.id, m.id));
       } catch (e) {
-        if (uniqueViolation(e)) throw new Refusal("Someone else was just linked to that person.");
+        if (isUniqueViolation(e)) throw new Refusal("Someone else was just linked to that person.");
         throw e;
       }
       await audit({ action: "link", entity: "wb_member", entityId: m.id, before: { personId: m.personId }, after: { personId: p.personId } });
@@ -113,7 +109,7 @@ export async function addGrant(by: Acting, input: NewGrant) {
       try {
         [g] = await tx.insert(wbGrant).values(values).returning({ id: wbGrant.id });
       } catch (e) {
-        if (uniqueViolation(e)) throw new Refusal("They already have that role there.");
+        if (isUniqueViolation(e)) throw new Refusal("They already have that role there.");
         throw e;
       }
       await audit({ action: "grant", entity: "wb_grant", entityId: g.id, after: values });

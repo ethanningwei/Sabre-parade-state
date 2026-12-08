@@ -20,7 +20,8 @@ import {
 } from "@/lib/wb/domain/rf";
 import type { Range } from "@/lib/wb/domain/timeline";
 import { campManningLine } from "@/lib/wb/forecast-data";
-import { clashFor, memberLabel, personWhere, type Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { clashFor, memberLabel, personWhere } from "@/lib/wb/records";
 import { assignmentView, liveAssignments, rfView, type AssignmentView } from "@/lib/wb/rf-data";
 import type { Courier } from "@/lib/wb/telegram/courier";
 import { write, type Acting, type System } from "@/lib/wb/write";

@@ -20,7 +20,8 @@ import {
   undoRefusal,
   type RecordAction,
 } from "@/lib/wb/domain/rules";
-import { memberLabel, personWhere, recordView, recordViews, rolesOfPerson, sameVisit, type Db, type RecordView } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { memberLabel, personWhere, recordView, recordViews, rolesOfPerson, sameVisit, type RecordView } from "@/lib/wb/records";
 import { noticeText, outcomeButton, reportedButtons } from "@/lib/wb/telegram/cards";
 import type { Courier } from "@/lib/wb/telegram/courier";
 import { write, type Acting, type Outcome } from "@/lib/wb/write";

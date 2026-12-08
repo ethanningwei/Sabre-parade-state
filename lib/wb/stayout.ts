@@ -9,7 +9,8 @@ import { manAccess } from "@/lib/wb/domain/access";
 import { campOnAt, nightOver, onStayout, STAYOUT_FROM, type StayoutMan } from "@/lib/wb/domain/stayout";
 import { todaySgt } from "@/lib/wb/domain/timeline";
 import { loadPatterns } from "@/lib/wb/forecast-data";
-import { memberLabel, personWhere, type Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { memberLabel, personWhere } from "@/lib/wb/records";
 import { write, type Acting, type Outcome } from "@/lib/wb/write";
 
 // Stay-out (status §3e, A): who's out on a night, the GC's taps on the

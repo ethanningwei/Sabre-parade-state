@@ -12,7 +12,7 @@ import { roleOf } from "@/lib/wb/domain/roles";
 import { matchPasted, parsePastedList, type PoolPerson } from "@/lib/wb/domain/paste";
 import { draftSnapshot, isSvc, type DraftPlatoon } from "@/lib/wb/domain/rot";
 import { phaseState, type PhaseState } from "@/lib/wb/phase";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 
 // The changeover's reads: the draft (platoons, sections, drafted commanders),
 // every man who needs a section, and the preview. The writes are in

@@ -23,7 +23,8 @@ import {
 import { campAccess, type GrantRow } from "@/lib/wb/domain/access";
 import { minimumLabel, onShiftAt, overrideLabel, overrideWindow, stintAround, usable, type Minimum, type ShiftPattern } from "@/lib/wb/domain/shifts";
 import { addDays, dayMonth, dayRange, todaySgt, type Range } from "@/lib/wb/domain/timeline";
-import { memberLabel, type Db, type RecordView } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { memberLabel, type RecordView } from "@/lib/wb/records";
 
 // Shifts, minimum manning and the forecast: the reads. The rules are pure
 // (lib/wb/domain/shifts.ts, forecast.ts); this loads what they need. Writes

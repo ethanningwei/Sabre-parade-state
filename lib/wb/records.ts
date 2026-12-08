@@ -10,11 +10,11 @@ import type { WbRole } from "@/lib/wb/domain/roles";
 import { DEAD_STATES, REPORTED_KINDS, STANDING_STATES, visitFamily, type WbRecordKind } from "@/lib/wb/domain/rules";
 import { dayRange, todaySgt, type Range } from "@/lib/wb/domain/timeline";
 import { wbAssignment, wbGrant, wbMember, wbRecord } from "@/lib/wb/db/schema";
+import type { Db } from "@/lib/wb/db/types";
 
 // Read models for the timeline: one record with who it's about, a person's
 // history, pending requests in a commander's scope, the clash check.
 
-export type Db = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const decider = alias(wbMember, "decider");
 const deciderPerson = alias(person, "decider_person");

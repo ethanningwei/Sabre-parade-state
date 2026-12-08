@@ -655,7 +655,7 @@ export async function takeOffHandTyped(by: Acting, kind: HandTyped["kind"], id: 
   return write(null, by, {
     parade: true,
     async change({ tx: t, audit }) {
-      const tx = t as Tx;
+      const tx = t;
       if (!screens(by.actor).admin) throw new Refusal("Only an admin can take an entry off the parade state.");
       await ensureProjectorUser(tx);
       if (kind === "ABSENCE") {

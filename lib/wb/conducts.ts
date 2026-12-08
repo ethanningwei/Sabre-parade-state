@@ -12,7 +12,7 @@ import { todaySgt } from "@/lib/wb/domain/timeline";
 import { campGcs, conductCoyId, namedText, waitingCamps } from "@/lib/wb/conduct-data";
 import { campsInfo } from "@/lib/wb/forecast-data";
 import { currentPhase } from "@/lib/wb/phase";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 import { strengthFor, strengthOn } from "@/lib/wb/strength-data";
 import type { Courier, MessageRef } from "@/lib/wb/telegram/courier";
 import { write, type Acting } from "@/lib/wb/write";

@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { endDutyCore } from "@/lib/core/duties";
 import { removePersonCore, savePersonCore } from "@/lib/core/people";
-import { writeAudit, type Tx } from "@/lib/core/audit";
+import { writeAudit } from "@/lib/core/audit";
 import { getCoy } from "@/lib/data/snapshot";
 import { absence, camp, duty, person, subunit } from "@/lib/db/schema";
 import { Refusal } from "@/lib/wb/core";
@@ -23,7 +23,8 @@ import {
 import { emptyLog, isSvc, rosterOrder, sectionCampName, sectionOrder, type ChangeoverLog, type LoggedGrant, type LoggedRemoval } from "@/lib/wb/domain/rot";
 import { checklist, loadDraft, runsChangeover } from "@/lib/wb/changeover-data";
 import { ensureProjectorUser, PROJECTOR_USER } from "@/lib/wb/projection";
-import { memberLabel, type Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
+import { memberLabel } from "@/lib/wb/records";
 import { recountRequest } from "@/lib/wb/rf";
 import { cleanupWhereabouts, redrawAfter } from "@/lib/wb/roster-flow";
 import type { Courier } from "@/lib/wb/telegram/courier";
@@ -39,7 +40,6 @@ import { write, type Acting } from "@/lib/wb/write";
 // all back the same way (the user, 2026-10-24: SVC troopers included, their
 // withdrawn requests pending again; PC/PS grants replaced by the drafted ones).
 
-const asTx = (t: Db) => t as Tx;
 
 const logGrant = (g: typeof wbGrant.$inferSelect): LoggedGrant => ({
   memberId: g.memberId,
@@ -89,7 +89,7 @@ export async function switchToRot(courier: Courier, by: Acting, now: Date = new 
   const main = await write(courier, by, {
     parade: true,
     async change({ tx: t, audit }) {
-      const tx = asTx(t);
+      const tx = t;
       await gate(t, by);
       const phase = await lockPhase(t, coy.id);
       if (phase.phase !== "VIGILANCE") throw new Refusal("Someone has just switched to ROT.");
@@ -255,7 +255,7 @@ async function removeSvc(courier: Courier, by: Acting, changeoverId: string, per
   return write(courier, by, {
     parade: true,
     async change(c) {
-      const tx = asTx(c.tx);
+      const tx = c.tx;
       const [p] = await tx.select({ active: person.active }).from(person).where(eq(person.id, personId)).for("update");
       if (!p?.active) throw new Refusal("He's already off the roster.");
       const [member] = await tx.select().from(wbMember).where(eq(wbMember.personId, personId));
@@ -320,7 +320,7 @@ export async function switchBack(courier: Courier, by: Acting, now: Date = new D
   return write(courier, by, {
     parade: true,
     async change({ tx: t, audit }) {
-      const tx = asTx(t);
+      const tx = t;
       await gate(t, by);
       const phase = await lockPhase(t, coy.id);
       if (phase.phase !== "ROT" || !phase.changeoverId) throw new Refusal("The company isn't in ROT.");

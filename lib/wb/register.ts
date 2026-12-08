@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { toSgt } from "@/lib/parade/time";
 import { camp, subunit } from "@/lib/db/schema";
+import { isUniqueViolation } from "@/lib/errors";
 import { Refusal } from "@/lib/wb/core";
 import { wbMember } from "@/lib/wb/db/schema";
 import { linkedToSomeoneElse, TAKEN_MESSAGE } from "@/lib/wb/domain/registration";
@@ -18,11 +19,6 @@ export interface Registration {
   personId?: string;
   self?: { name: string; campId: string; role: string; rank: string };
   details: { fullName: string; nric4: string; ordDate: string; leaveLeft: number; stayout: "NONE" | "PERM" | "TEMP"; stayoutUntil: string | null };
-}
-
-function uniqueViolation(e: unknown): boolean {
-  const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
 }
 
 export async function registerMember(by: Acting, input: Registration) {
@@ -67,7 +63,7 @@ export async function registerMember(by: Acting, input: Registration) {
           .where(eq(wbMember.id, me.id));
       } catch (e) {
         // someone else linked the same person between the check and the write
-        if (uniqueViolation(e)) throw new Refusal(TAKEN_MESSAGE);
+        if (isUniqueViolation(e)) throw new Refusal(TAKEN_MESSAGE);
         throw e;
       }
       await audit({

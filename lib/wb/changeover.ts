@@ -7,7 +7,7 @@ import { wbDraftGrant, wbDraftPlacement, wbDraftPlatoon, wbDraftSection } from "
 import { cleanName, isSvc } from "@/lib/wb/domain/rot";
 import { runsChangeover } from "@/lib/wb/changeover-data";
 import { phaseOf } from "@/lib/wb/phase";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 import { write, type Acting, type Change } from "@/lib/wb/write";
 
 // The changeover's draft (phases-plan §3): platoons and sections, who goes

@@ -9,7 +9,7 @@ import { byRole, namedListText, type NamedPlatoon } from "@/lib/wb/domain/named-
 import type { StrengthTap } from "@/lib/wb/domain/strength-list";
 import { addDays } from "@/lib/wb/domain/timeline";
 import { campsInfo, type CampInfo } from "@/lib/wb/forecast-data";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 
 // Conducts' reads (slices 2 and 3 of docs/conducts-plan.md): the list, one
 // conduct's roll-up, one camp's send screen, whom to DM, Needs you's line, and

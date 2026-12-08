@@ -12,7 +12,7 @@ import { DEAD_STATES } from "@/lib/wb/domain/rules";
 import { roleOf } from "@/lib/wb/domain/roles";
 import { dayRange, daysTouched, type Range } from "@/lib/wb/domain/timeline";
 import { campsInfo, forecastInput, loadMinimums } from "@/lib/wb/forecast-data";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 
 // RF requests and Extra/RF/SOL: the reads. The rules are pure
 // (lib/wb/domain/rf.ts); the writes are in lib/wb/rf.ts.

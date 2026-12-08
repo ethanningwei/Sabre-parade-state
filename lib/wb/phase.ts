@@ -5,7 +5,7 @@ import { coy as coyTable } from "@/lib/db/schema";
 import { wbChangeover, wbPhase } from "@/lib/wb/db/schema";
 import { ROLES_SECTION, type ChangeoverLog, type Phase } from "@/lib/wb/domain/rot";
 import { rolesFor } from "@/lib/wb/domain/roles";
-import type { Db } from "@/lib/wb/records";
+import type { Db } from "@/lib/wb/db/types";
 
 // Which phase a company is in (Ops Vigilance or ROT), and the switch that put
 // it there. No wb_phase row is Vigilance. Callers outside lib/wb that run

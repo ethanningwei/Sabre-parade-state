@@ -6,7 +6,7 @@
 import { and, eq, isNull, max } from "drizzle-orm";
 import type { db } from "@/lib/db";
 import { absence, person } from "@/lib/db/schema";
-import { UserError } from "@/lib/errors";
+import { isUniqueViolation, UserError } from "@/lib/errors";
 import { writeAudit, type Tx } from "./audit";
 
 /** savePerson's input once parsed: rank and name trimmed and upper-cased. */
@@ -19,11 +19,6 @@ export interface PersonValues {
 }
 
 type Person = typeof person.$inferSelect;
-
-function uniqueViolation(e: unknown): boolean {
-  const code = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;
-  return code === "23505";
-}
 
 /** Add someone to a camp (at the end), or edit them; a move to another camp puts them at its end. */
 export async function savePersonCore(tx: Tx | typeof db, actorId: string | null, input: PersonValues): Promise<Person> {
@@ -48,7 +43,7 @@ export async function savePersonCore(tx: Tx | typeof db, actorId: string | null,
     await writeAudit(tx, actorId, "create-person", "person", row.id, null, row);
     return row;
   } catch (e) {
-    if (uniqueViolation(e)) throw new UserError(`'${input.name}' is already in that camp. Add a surname to tell them apart.`);
+    if (isUniqueViolation(e)) throw new UserError(`'${input.name}' is already in that camp. Add a surname to tell them apart.`);
     throw e;
   }
 }

@@ -4,7 +4,7 @@ import { UserError } from "@/lib/errors";
 import { wbAudit, type WbAuditEntry } from "@/lib/wb/audit";
 import type { Actor, Via } from "@/lib/wb/core";
 import { syncQuietly } from "@/lib/wb/projection";
-import type { Db } from "@/lib/wb/records";
+import type { Tx } from "@/lib/wb/db/types";
 import type { Courier } from "@/lib/wb/telegram/courier";
 
 // The Write: every change to whereabouts goes through here. One shape for all
@@ -36,7 +36,8 @@ export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
 export type AuditRow = Omit<WbAuditEntry, "memberId" | "via">;
 
 export interface Change {
-  tx: Db;
+  /** always a transaction: the write's own, or the caller's (joinWrite) */
+  tx: Tx;
   audit(row: AuditRow): Promise<void>;
 }
 
@@ -56,7 +57,7 @@ function refusedActor(by: By, spec: { unregistered?: true }): string | null {
   return by.via === "BOT" ? "Open Sabre and register first." : "Register first.";
 }
 
-function auditFor(tx: Db, by: By) {
+function auditFor(tx: Tx, by: By) {
   return (row: AuditRow) => {
     if ("actor" in by) return wbAudit(tx, { ...row, memberId: by.actor.id, via: by.via });
     const after = by.label ? { ...((row.after as object | null | undefined) ?? {}), by: by.label } : row.after;
@@ -85,7 +86,7 @@ export async function write<T, R>(courier: Courier | null, by: By, spec: WriteSp
  * refusal is thrown to the caller, whose transaction it rolls back. `finish`
  * syncs and tells: call it once the caller has committed.
  */
-export async function joinWrite<T, R = T>(tx: Db, courier: () => Promise<Courier>, by: By, spec: WriteSpec<T, R>): Promise<{ value: T; finish: () => Promise<T | R> }> {
+export async function joinWrite<T, R = T>(tx: Tx, courier: () => Promise<Courier>, by: By, spec: WriteSpec<T, R>): Promise<{ value: T; finish: () => Promise<T | R> }> {
   const refused = refusedActor(by, spec);
   if (refused) throw new UserError(refused);
   const value = await spec.change({ tx, audit: auditFor(tx, by) });
