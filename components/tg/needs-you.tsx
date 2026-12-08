@@ -24,7 +24,7 @@ export function NeedsYou({ lines }: { lines: readonly NeedLine[] }) {
               {lead(l)}
             </span>
             <span className={cn("min-w-0 flex-1 text-sm leading-snug", l.kind === "short" ? "font-medium text-destructive" : "font-medium")}>
-              {l.text}
+              {l.text.replace(/^\d+\s+/, "")}
             </span>
           </>
         );

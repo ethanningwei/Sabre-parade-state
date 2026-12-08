@@ -3,11 +3,11 @@
 import { cn } from "cn";
 import { Check, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { decideRecord, undoDecision } from "@/lib/wb/actions/records";
 import { useAction } from "./form-bits";
-import { buzzError, buzzSuccess, tick } from "./webapp";
+import { tap, tick } from "./webapp";
 
 // How far a card must travel before letting go decides it, and how far it has
 // to move sideways before it counts as a swipe rather than a scroll or a tap.
@@ -38,14 +38,14 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
 
   // The card follows the finger by writing its transform straight to the DOM,
   // not through state: no re-render of the card per pointermove (cheap phones).
-  const place = (x: number, gone = false) => {
+  const place = useCallback((x: number, gone = false) => {
     const el = card.current;
     if (!el) return;
     el.style.transform = `translateX(${x}px)`;
     el.style.opacity = gone ? "0" : "";
     // 0 to 1 over the way to the decide line: drives the colour and icon behind
-    box.current?.style.setProperty("--p", String(Math.min(1, Math.abs(x) / (width() * DECIDE_AT))));
-  };
+    box.current?.style.setProperty("--p", String(Math.min(1, Math.abs(x) / ((box.current?.offsetWidth ?? 320) * DECIDE_AT))));
+  }, []);
 
   // at rest: home, or flown off once decided (reduced motion: fades in place)
   const rest = off && !error ? off : 0;
@@ -54,13 +54,13 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (calm && rest) place(0, true);
     else place(rest);
-  }, [rest, dragging]);
+  }, [rest, dragging, place]);
   const sign = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0) as -1 | 0 | 1;
   const side = dragging ? lean : sign(rest);
 
   const decide = (dir: 1 | -1) => {
-    if (dir === 1) buzzSuccess();
-    else buzzError();
+    // one light tap on release: the decision's own success/error buzz comes with its result (useAction)
+    tap();
     setOff(dir * (width() + 24));
     const action = dir === 1 ? "approve" : "reject";
     call(
