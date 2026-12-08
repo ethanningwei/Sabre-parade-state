@@ -124,7 +124,7 @@ export function StructureEditor({ platoons, hq }: { platoons: StructurePlatoon[]
 
       <section className="flex flex-col gap-2">
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={`PLATOON ${platoons.length + 1}`} aria-label="New platoon's name" className={fieldClass} autoCapitalize="characters" />
-        <BigButton variant="secondary" pending={pending} onClick={() => call(() => addPlatoonAction(name || `PLATOON ${platoons.length + 1}`), (r) => (setName(""), done(`${r.name} added.`)()))}>
+        <BigButton variant="secondary" onPage pending={pending} onClick={() => call(() => addPlatoonAction(name || `PLATOON ${platoons.length + 1}`), (r) => (setName(""), done(`${r.name} added.`)()))}>
           <Plus aria-hidden /> Add platoon
         </BigButton>
       </section>

@@ -137,10 +137,13 @@ export function BigButton({
   pending,
   disabled,
   missing,
+  onPage,
   children,
 }: {
   onClick: () => void;
   variant?: "default" | "outline" | "destructive" | "secondary";
+  /** sits on the page, not in a card or sheet: secondary takes the card's fill, as Telegram's secondary colour is the page's own */
+  onPage?: boolean;
   pending?: boolean;
   disabled?: boolean;
   /** what's still to do before it can go: said on a tap (see useMissing) */
@@ -155,7 +158,7 @@ export function BigButton({
         type="button"
         size="lg"
         variant={variant}
-        className={`${bigButtonClass} ${missing ? "opacity-50" : ""}`}
+        className={`${bigButtonClass} ${missing ? "opacity-50" : ""} ${onPage && variant === "secondary" ? "bg-card hover:bg-card/80" : ""}`}
         onClick={() => check() && onClick()}
         disabled={pending || disabled}
         aria-disabled={!!missing || undefined}

@@ -47,7 +47,7 @@ export function WaitingRow({
         {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </div>
       <div className={`grid gap-2 ${candidates.length ? "grid-cols-2" : "grid-cols-1"}`}>
-        <BigButton variant="secondary" onClick={() => setOpen("add")}>
+        <BigButton variant="secondary" onPage onClick={() => setOpen("add")}>
           <UserPlus aria-hidden /> Add to roster
         </BigButton>
         {candidates.length > 0 && (

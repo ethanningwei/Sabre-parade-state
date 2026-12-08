@@ -122,6 +122,8 @@ const record = (personId: string, state: "PENDING" | "APPROVED", startAt: Date, 
     .returning()
     .then((r) => r[0]);
 const auditActions = async () => (await db.select({ action: wbAudit.action }).from(wbAudit).orderBy(asc(wbAudit.at))).map((r) => r.action);
+// one transaction's rows share a timestamp, so their order is arbitrary: compare them as a set
+const sameTx = (actions: string[]) => [...actions].sort();
 
 describe("Remove from roster", () => {
   it("takes everything with him, keeps approved leave to come, and he can no longer decide", async (ctx) => {
@@ -159,7 +161,7 @@ describe("Remove from roster", () => {
     expect(await db.select().from(wbGrant).where(eq(wbGrant.memberId, target.id))).toEqual([]);
     expect((await db.select().from(wbMember).where(eq(wbMember.id, target.id)))[0]).toMatchObject({ active: false, personId: slr[1].id });
     expect((await db.select().from(wbProjection).where(eq(wbProjection.id, proj.id)))[0].close).toBe("VOID");
-    expect(await auditActions()).toEqual(["end-duty", "stand-down", "withdraw", "revoke", "deactivate", "remove-from-roster"]);
+    expect(sameTx(await auditActions())).toEqual(sameTx(["end-duty", "stand-down", "withdraw", "revoke", "deactivate", "remove-from-roster"]));
     expect(await db.select({ userId: auditLog.userId }).from(auditLog).where(and(eq(auditLog.action, "remove-person"), eq(auditLog.entityId, slr[1].id)))).toEqual([{ userId: PROJECTOR_USER.id }]);
 
     // only card edits, nothing new pushed to a chat or to him
@@ -206,7 +208,7 @@ describe("Add to roster", () => {
     expect(p).toMatchObject({ rank: "PTE", role: "ST CBT" });
     expect((await db.select().from(wbMember).where(eq(wbMember.id, w.id)))[0]).toMatchObject({ personId: p.id, source: "ROSTER" });
     expect((await db.select().from(auditLog).where(and(eq(auditLog.action, "create-person"), eq(auditLog.entityId, p.id))))[0].userId).toBe(PROJECTOR_USER.id);
-    expect(await auditActions()).toEqual(["roster-add", "link"]);
+    expect(sameTx(await auditActions())).toEqual(sameTx(["roster-add", "link"]));
     expect(c.sent).toEqual([
       { send: { telegramId: w.telegramUserId }, text: "✅ You're on the parade state (SLR · PLATOON 6). Open Sabre to report sick, apply for leave and see your records.", buttons: [[{ text: "Open Sabre", route: "" }]] },
     ]);

@@ -59,7 +59,7 @@ export function RosterList({ camps, options, selfId }: { camps: ListCamp[]; opti
   return (
     <div className="flex flex-col gap-3">
       {options.length > 0 && (
-        <BigButton variant="secondary" onClick={() => edit("new")}>
+        <BigButton variant="secondary" onPage onClick={() => edit("new")}>
           <UserPlus aria-hidden /> Add person
         </BigButton>
       )}
