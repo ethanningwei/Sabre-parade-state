@@ -1,14 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
 import { sgtToInstant } from "@/lib/parade/time";
-import { actionMember } from "@/lib/wb/auth";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import { WB_SHIFT_KINDS } from "@/lib/wb/domain/shifts";
-import { miniApp, zDate, zTime } from "@/lib/wb/input";
+import { zDate, zTime } from "@/lib/wb/input";
 import { clearShiftOverride, keepShift, logHoto, saveShift } from "@/lib/wb/shifts";
-import { courier } from "@/lib/wb/telegram/courier";
 
 // The Mini App's shift actions: a camp's pattern and minimum manning, and the
 // HOTO. Rules and permissions are in lib/wb/shifts.ts and lib/wb/domain.
@@ -30,11 +28,7 @@ const shiftInput = z.object({
 /** Save one physical camp's pattern (both teams of a pair) and each team's minimum. */
 export async function saveShiftPattern(input: z.input<typeof shiftInput>) {
   requireFeature();
-  return run(async () => {
-    const res = await saveShift(miniApp(await actionMember()), shiftInput.parse(input));
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
-  });
+  return memberAction(async ({ by }) => unwrap(await saveShift(by, shiftInput.parse(input))));
 }
 
 const hotoInput = z.object({
@@ -47,12 +41,10 @@ const hotoInput = z.object({
 /** "SFT A took over at 2100": confirms the cycle or moves it. */
 export async function recordHoto(input: z.input<typeof hotoInput>) {
   requireFeature();
-  return run(async () => {
-    const by = miniApp(await actionMember());
+  return memberAction(async ({ by, courier }) => {
     const a = hotoInput.parse(input);
-    const res = await logHoto(await courier(), by, { campId: a.campId, on: a.on, at: sgtToInstant({ date: a.date, time: a.time }) });
-    if (!res.ok) throw new UserError(res.error);
-    return { matched: res.value.matched, alerted: !!res.value.alert };
+    const res = unwrap(await logHoto(await courier(), by, { campId: a.campId, on: a.on, at: sgtToInstant({ date: a.date, time: a.time }) }));
+    return { matched: res.matched, alerted: !!res.alert };
   });
 }
 
@@ -61,11 +53,9 @@ const keepInput = z.object({ campId: z.string().uuid(), on: z.boolean() });
 /** Admin › Projection: keep a weekday camp on or off against its pattern. */
 export async function keepCampShift(input: z.input<typeof keepInput>) {
   requireFeature();
-  return run(async () => {
-    const by = miniApp(await actionMember());
+  return memberAction(async ({ by }) => {
     const a = keepInput.parse(input);
-    const res = await keepShift(by, a.campId, a.on);
-    if (!res.ok) throw new UserError(res.error);
+    unwrap(await keepShift(by, a.campId, a.on));
     return undefined;
   });
 }
@@ -73,9 +63,8 @@ export async function keepCampShift(input: z.input<typeof keepInput>) {
 /** Back to the pattern. */
 export async function clearCampShift(overrideId: string) {
   requireFeature();
-  return run(async () => {
-    const res = await clearShiftOverride(miniApp(await actionMember()), z.string().uuid().parse(overrideId));
-    if (!res.ok) throw new UserError(res.error);
+  return memberAction(async ({ by }) => {
+    unwrap(await clearShiftOverride(by, z.string().uuid().parse(overrideId)));
     return undefined;
   });
 }
