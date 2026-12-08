@@ -15,7 +15,7 @@ export default async function LoginPage() {
       <div className="flex flex-col items-center gap-3 text-center">
         <Logo className="size-14" />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sabre</h1>
+          <h1 className="text-title font-semibold tracking-tight">Sabre</h1>
           <p className="text-sm text-muted-foreground">Parade state · 8SIR</p>
         </div>
       </div>

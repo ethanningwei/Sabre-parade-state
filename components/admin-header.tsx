@@ -9,7 +9,7 @@ export function AdminHeader({ title, description, children }: { title: string; d
       </Link>
       <div className="flex items-end justify-between gap-3 px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-title font-semibold tracking-tight">{title}</h1>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {children}

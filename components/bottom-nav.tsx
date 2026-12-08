@@ -27,6 +27,7 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
             <li key={href} className="flex-1">
               <Link
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",

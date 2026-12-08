@@ -106,7 +106,7 @@ export function ParadeGenerator({
   return (
     <div className="flex flex-col gap-5">
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">Parade State</h1>
+        <h1 className="text-title font-semibold tracking-tight">Parade State</h1>
         <p className="text-sm text-muted-foreground">Checks everything first. Only a clean state can be generated.</p>
       </div>
 
@@ -139,7 +139,7 @@ export function ParadeGenerator({
           </div>
           {groups.map((g) => (
             <div key={g.scope} className="flex flex-col gap-1">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.scope}</p>
+              <p className="section-label px-1">{g.scope}</p>
               <ul className="flex flex-col divide-y overflow-hidden rounded-xl bg-card">
                 {g.items.map((i, n) => (
                   <li key={n}>

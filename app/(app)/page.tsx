@@ -47,7 +47,7 @@ export default async function OverviewPage() {
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Present strength</p>
+          <p className="section-label">Present strength</p>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary tabular-nums">
             CAA {ddmmyy(caa.date)} {caa.time}H{phase === "ROT" ? " · ROT" : ""}
           </span>
@@ -87,7 +87,7 @@ export default async function OverviewPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">{phase === "ROT" ? "Platoons and sections" : "Subunits"}</h2>
+        <h2 className="section-label px-1">{phase === "ROT" ? "Platoons and sections" : "Subunits"}</h2>
         {state.subunits.map((s) => {
           // ROT (mockup 11): each platoon lists its sections, with their SC and who's away
           if (phase === "ROT") {

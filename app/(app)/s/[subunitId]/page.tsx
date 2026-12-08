@@ -28,7 +28,7 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{state.subunit.name}</h1>
+          <h1 className="text-title font-semibold tracking-tight">{state.subunit.name}</h1>
           <p className="text-sm text-muted-foreground">{state.camps.some((c) => canEdit(c.camp.id)) ? `Tap a ${phase === "ROT" ? "section" : "camp"} to update attendance` : "View only"}</p>
         </div>
         <p className="font-mono text-2xl font-semibold tabular-nums">

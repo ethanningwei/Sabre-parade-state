@@ -113,7 +113,7 @@ export function CampRoster({
     <>
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{camp.name}</h1>
+          <h1 className="text-title font-semibold tracking-tight">{camp.name}</h1>
           <p className="text-sm text-muted-foreground">
             {absentCount} absent · {total} total{!canEdit && " · view only"}
           </p>
@@ -237,7 +237,7 @@ export function CampRoster({
       {duties.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Serving here (Extra/RF/SOL)</h2>
+            <h2 className="section-label">Serving here (Extra/RF/SOL)</h2>
             <Link href="/duties" className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-primary active:opacity-70">
               Manage
             </Link>

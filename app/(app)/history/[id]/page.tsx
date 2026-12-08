@@ -30,7 +30,7 @@ export default async function HistoryItemPage({ params }: PageProps<"/history/[i
         <ChevronLeft className="size-4" /> History
       </Link>
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-title font-semibold tracking-tight">
           CAA {ddmmyy(row.ps.caaDate)} {row.ps.caaTime}H
         </h1>
         <p className="text-sm text-muted-foreground">

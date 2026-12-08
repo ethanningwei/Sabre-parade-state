@@ -127,7 +127,7 @@ export function DutiesView({
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Extra / RF / SOL</h1>
+          <h1 className="text-title font-semibold tracking-tight">Extra / RF / SOL</h1>
           <p className="text-sm text-muted-foreground">Added to the present strength of the camp they serve at</p>
         </div>
         {canAdd && (
@@ -145,7 +145,7 @@ export function DutiesView({
 
       {counted.map(({ camp, list }) => (
         <section key={camp.id} className="flex flex-col gap-2">
-          <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">
+          <h2 className="section-label px-1">
             {camp.subunit} › {camp.name}
           </h2>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">{list.map((d) => row(d, homeName(d)))}</ul>
@@ -154,7 +154,7 @@ export function DutiesView({
 
       {notCounted.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Not counted right now</h2>
+          <h2 className="section-label px-1">Not counted right now</h2>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border border-dashed bg-card/50">
             {notCounted.map((d) => row(d, whyNot(d)))}
           </ul>
@@ -357,7 +357,7 @@ function DutyForm({
         ) : null
       ) : (
         <Field label="Serving at">
-          <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-lg border bg-background px-3">
+          <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-xl border bg-background px-3">
             <option value="">Choose a camp…</option>
             {campChoices.map((c) => (
               <option key={c.id} value={c.id}>
