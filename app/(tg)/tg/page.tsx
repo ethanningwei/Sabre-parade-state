@@ -22,7 +22,7 @@ import { place } from "@/lib/wb/format";
 import { rosterSelf } from "@/lib/wb/me";
 import { profileOf } from "@/lib/wb/members";
 import { paradeIssueCount } from "@/lib/wb/parade-link";
-import { backFor } from "@/lib/wb/projection";
+import { backFor } from "@/lib/wb/projection-back";
 import { currentPhase } from "@/lib/wb/phase";
 import { nowAndNext, onensOwedFor, pendingFor, type RecordView } from "@/lib/wb/records";
 import { assignmentsOf, openRequests } from "@/lib/wb/rf-data";

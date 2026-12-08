@@ -5,7 +5,7 @@ import { EmptyState, enter } from "@/components/tg/ui";
 import { requireFeaturePage } from "@/lib/flags";
 import { toSgt } from "@/lib/parade/time";
 import { requireRegistered } from "@/lib/wb/auth";
-import { backFor } from "@/lib/wb/projection";
+import { backFor } from "@/lib/wb/projection-back";
 
 const ended = (d: Date) => {
   const s = toSgt(d);

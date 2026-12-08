@@ -3,7 +3,7 @@ import { Api } from "grammy";
 import { featureOff, isEnabled } from "@/lib/flags";
 import { eveningRound } from "@/lib/wb/evening";
 import { claimSheet } from "@/lib/wb/sheets";
-import { diffNow } from "@/lib/wb/projection";
+import { diffNow } from "@/lib/wb/projection-admin";
 import { ALLOWED_UPDATES, GROUP_COMMANDS, privateCommands } from "@/lib/wb/telegram/commands";
 import { miniAppUrl } from "@/lib/wb/telegram/links";
 import { courierOf } from "@/lib/wb/telegram/courier";

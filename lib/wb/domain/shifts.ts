@@ -33,6 +33,19 @@ export interface ShiftPattern {
   bothOnAllowed: boolean;
 }
 
+/** A stored pattern (a wb_shift_pattern row, or anything shaped like one) as the forecast and projector use it. */
+export const toPattern = (r: ShiftPattern): ShiftPattern => ({
+  campId: r.campId,
+  kind: r.kind,
+  onDays: r.onDays,
+  offDays: r.offDays,
+  anchorDate: r.anchorDate,
+  hotoTime: r.hotoTime,
+  weekdayMask: r.weekdayMask,
+  holidaysOff: r.holidaysOff,
+  bothOnAllowed: r.bothOnAllowed,
+});
+
 /** Monday to Friday. */
 export const WEEKDAYS = 0b0011111;
 export const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;

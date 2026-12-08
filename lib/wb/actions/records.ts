@@ -8,7 +8,7 @@ import type { Delivery } from "@/lib/wb/core";
 import { decide, notRight, sayWhy, submit, undo, voidRecord, withdraw, type Result } from "@/lib/wb/decide";
 import { NOT_ON_ROSTER } from "@/lib/wb/domain/rules";
 import { eventFrom, eventInput, leaveFrom, leaveInput, maFrom, maInput, miniApp, offFrom, rangeFrom, rangeInput, sickFrom, sickInput, zId, type OwnRecord } from "@/lib/wb/input";
-import { confirmBack } from "@/lib/wb/projection";
+import { confirmBack } from "@/lib/wb/projection-back";
 import { clashFor, personWhere } from "@/lib/wb/records";
 import { courier } from "@/lib/wb/telegram/courier";
 

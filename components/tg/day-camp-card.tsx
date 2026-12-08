@@ -6,7 +6,7 @@ import { enter } from "@/components/tg/ui";
 import { sectionLabel } from "@/lib/wb/domain/rot";
 import { minimumLabel } from "@/lib/wb/domain/shifts";
 import type { DayCamp } from "@/lib/wb/forecast-data";
-import type { ParadeStatus } from "@/lib/wb/projection";
+import type { ParadeStatus } from "@/lib/wb/projection-status";
 
 // Manpower's day view, one card per camp: who's on shift, strength against the
 // minimum, who's away and why (never a diagnosis), and who's been sent in.

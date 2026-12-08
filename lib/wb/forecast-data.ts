@@ -21,7 +21,7 @@ import {
   type TimelineRow,
 } from "@/lib/wb/domain/forecast";
 import { campAccess, type GrantRow } from "@/lib/wb/domain/access";
-import { minimumLabel, onShiftAt, overrideLabel, overrideWindow, stintAround, usable, type Minimum, type ShiftPattern } from "@/lib/wb/domain/shifts";
+import { minimumLabel, onShiftAt, overrideLabel, overrideWindow, stintAround, toPattern, usable, type Minimum, type ShiftPattern } from "@/lib/wb/domain/shifts";
 import { addDays, dayMonth, dayRange, todaySgt, type Range } from "@/lib/wb/domain/timeline";
 import type { Db } from "@/lib/wb/db/types";
 import { memberLabel, type RecordView } from "@/lib/wb/records";
@@ -75,19 +75,6 @@ export function postsOf(camps: readonly CampInfo[]): PostInfo[] {
   }
   return out;
 }
-
-type PatternRow = typeof wbShiftPattern.$inferSelect;
-export const toPattern = (r: PatternRow): ShiftPattern => ({
-  campId: r.campId,
-  kind: r.kind,
-  onDays: r.onDays,
-  offDays: r.offDays,
-  anchorDate: r.anchorDate,
-  hotoTime: r.hotoTime,
-  weekdayMask: r.weekdayMask,
-  holidaysOff: r.holidaysOff,
-  bothOnAllowed: r.bothOnAllowed,
-});
 
 export async function loadPatterns(tx: Db = db): Promise<Map<string, ShiftPattern>> {
   const rows = await tx.select().from(wbShiftPattern);

@@ -1,33 +1,17 @@
 import "server-only";
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { setCampShiftCore, setStatusCore } from "@/lib/core/attendance";
 import type { Tx } from "@/lib/core/audit";
 import { endDutyCore, saveDutyCore } from "@/lib/core/duties";
 import { db } from "@/lib/db";
-import { absence, camp, duty, person, subunit, user } from "@/lib/db/schema";
+import { absence, camp, duty, person, user } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
 import { isEnabled } from "@/lib/flags";
 import { wbAudit } from "@/lib/wb/audit";
-import { wbAudit as wbAuditTable } from "@/lib/wb/db/schema";
-import { Refusal } from "@/lib/wb/core";
-import { write, type Acting, type Outcome } from "@/lib/wb/write";
 import { wbAssignment, wbMember, wbProjection, wbRecord, wbSetting, wbShiftEvent, wbShiftOverride, wbShiftPattern, wbStayoutNight } from "@/lib/wb/db/schema";
-import { manAccess, screens } from "@/lib/wb/domain/access";
-import { toPattern } from "@/lib/wb/forecast-data";
-import {
-  absenceRow,
-  dutyRow,
-  planProjection,
-  v1TypeOf,
-  type Mark,
-  type Plan,
-  type PlanInput,
-  type PProjection,
-  type Write,
-} from "@/lib/wb/domain/projection";
-import { formatProjection, type Who } from "@/lib/wb/domain/projection-report";
-import { STANDING_STATES, type WbRecordKind, type WbRecordState } from "@/lib/wb/domain/rules";
+import { toPattern } from "@/lib/wb/domain/shifts";
+import { absenceRow, dutyRow, planProjection, type Mark, type Plan, type PlanInput, type PProjection, type Write } from "@/lib/wb/domain/projection";
+import { STANDING_STATES } from "@/lib/wb/domain/rules";
 import { onStayout, stayoutNight } from "@/lib/wb/domain/stayout";
 
 // The projector: the timeline into the parade state (status §3b, plan §4f).
@@ -46,6 +30,11 @@ import { onStayout, stayoutNight } from "@/lib/wb/domain/stayout";
 // (lib/data/current.ts, generateParadeState), and in the evening round. One transaction holds an advisory lock, so two syncs never race; each
 // write runs in its own savepoint, so one refusal (v1 locking an off-shift
 // team, say) doesn't hold up the rest.
+//
+// This module is the projector alone, and the one v1 imports (liveness, sync,
+// LOCKED_TEXT): it doesn't depend on lib/wb/write.ts or the Mini App. Built on
+// it: projection-back.ts ("Back?"), projection-status.ts (a record's "on the
+// parade state yet?") and projection-admin.ts (Admin › Projection, reports).
 
 /** The projector's v1 user. Inactive, so signing in with its name gets you nowhere. */
 export const PROJECTOR_USER = { id: "wb-projector", name: "Sabre (whereabouts)" } as const;
@@ -380,299 +369,4 @@ export async function syncQuietly(): Promise<void> {
   } catch (e) {
     console.error("projection sync failed", e);
   }
-}
-
-// ------------------------------------------------------------------ reporting
-
-/** Rank, name and camp of everyone on the roster, and camp names in roster order, for the report. */
-async function reportNames(): Promise<{ people: Map<string, Who>; camps: Map<string, string> }> {
-  const [people, camps] = await Promise.all([
-    db.select({ id: person.id, rank: person.rank, name: person.name, campId: person.campId }).from(person).where(eq(person.active, true)),
-    db.select({ id: camp.id, name: camp.name }).from(camp).innerJoin(subunit, eq(subunit.id, camp.subunitId)).orderBy(subunit.sortOrder, camp.sortOrder),
-  ]);
-  return { people: new Map(people.map((p) => [p.id, p])), camps: new Map(camps.map((c) => [c.id, c.name])) };
-}
-
-/** Weekday camps the projector switched back after a GC toggled them in the web app, since `since`. */
-export async function revertedSince(since: Date): Promise<{ campId: string; on: boolean; at: Date }[]> {
-  const rows = await db
-    .select({ campId: wbAuditTable.entityId, after: wbAuditTable.after, at: wbAuditTable.at })
-    .from(wbAuditTable)
-    .where(and(eq(wbAuditTable.action, "revert-shift"), gt(wbAuditTable.at, since)))
-    .orderBy(wbAuditTable.at);
-  return rows.map((r) => ({ campId: r.campId ?? "", on: !!(r.after as { onShift?: boolean } | null)?.onShift, at: r.at }));
-}
-
-/** A sync's result in words: the admin's "🔍 Shadow diff" or "🔁 Projection", with the weekday camps switched back since `since`. */
-export async function projectionReport(res: Pick<SyncResult, "plan" | "live" | "applied" | "failed">, since?: Date): Promise<string> {
-  const reverted = since ? await revertedSince(since) : [];
-  return formatProjection({ ...res, mode: res.live ? "applied" : "shadow", reverted, ...(await reportNames()) });
-}
-
-/** The report for now without writing anything (`wb:setup -- diff`, Admin › Projection). */
-export async function diffNow(now: Date = new Date()): Promise<string> {
-  const plan = await planNow(now);
-  const live = await projectionLive();
-  return formatProjection({ plan, mode: live ? "pending" : "shadow", ...(await reportNames()) });
-}
-
-// ------------------------------------------------------------------ "Back?"
-
-export interface DueBack {
-  projectionId: string;
-  personId: string;
-  rank: string;
-  name: string;
-  campId: string;
-  campName: string;
-  subunitId: string;
-  /** "MC", "RF @ BDK", … */
-  what: string;
-  endAt: Date;
-}
-
-/**
- * Projected absences and duties that have ended, or end before `until`, with
- * no "Back" yet: the evening round asks about them the night before, so the
- * projector can close each the moment it ends (a page load syncs).
- */
-export async function dueBack(until: Date): Promise<DueBack[]> {
-  const who = { rank: person.rank, name: person.name, campId: person.campId, campName: camp.name, subunitId: camp.subunitId };
-  const absences = await db
-    .select({ projectionId: wbProjection.id, personId: person.id, ...who, type: absence.type, reason: absence.otherReason, endAt: wbRecord.endAt })
-    .from(wbProjection)
-    .innerJoin(wbRecord, eq(wbRecord.id, wbProjection.recordId))
-    .innerJoin(absence, eq(absence.id, wbProjection.absenceId))
-    .innerJoin(person, eq(person.id, wbProjection.personId))
-    .innerJoin(camp, eq(camp.id, person.campId))
-    .where(
-      and(
-        eq(wbProjection.kind, "ABSENCE"),
-        isNull(wbProjection.closedAt),
-        isNull(wbProjection.backConfirmedAt),
-        inArray(wbRecord.state, [...STANDING_STATES]),
-        lte(wbRecord.endAt, until),
-      ),
-    );
-  const serving = alias(camp, "serving");
-  const duties = await db
-    .select({ projectionId: wbProjection.id, personId: person.id, ...who, type: wbAssignment.type, at: serving.name, endAt: wbAssignment.endAt })
-    .from(wbProjection)
-    .innerJoin(wbAssignment, eq(wbAssignment.id, wbProjection.assignmentId))
-    .innerJoin(serving, eq(serving.id, wbAssignment.campId))
-    .innerJoin(person, eq(person.id, wbProjection.personId))
-    .innerJoin(camp, eq(camp.id, person.campId))
-    .where(
-      and(
-        eq(wbProjection.kind, "DUTY"),
-        isNull(wbProjection.closedAt),
-        isNull(wbProjection.backConfirmedAt),
-        eq(wbAssignment.state, "ACTIVE"),
-        lte(wbAssignment.endAt, until),
-      ),
-    );
-  return [
-    ...absences.map(({ type, reason, endAt, ...r }) => ({ ...r, what: type === "OTHERS" ? reason : type, endAt: endAt! })),
-    ...duties.map(({ type, at, ...r }) => ({ ...r, what: `${type} @ ${at}` })),
-  ].sort((a, b) => a.endAt.getTime() - b.endAt.getTime());
-}
-
-/** What has ended and waits for this member to say he's back (his GC, PC or PS), while Sabre owns the parade state. */
-export async function backFor(member: Parameters<typeof manAccess>[0], now: Date = new Date()): Promise<DueBack[]> {
-  if (!(await projectionLive())) return [];
-  return (await dueBack(now)).filter((d) => manAccess(member, d).confirmsBack);
-}
-
-/** "✅ Back" from the evening message: noted now, and the parade state marks him present once it has ended. */
-export async function confirmBack(by: Acting, projectionId: string): Promise<Outcome<{ label: string; closed: boolean }>> {
-  const res = await write(null, by, {
-    parade: true,
-    async change({ tx, audit }) {
-      const [row] = await tx
-        .select({ p: wbProjection, rank: person.rank, name: person.name, campId: camp.id, subunitId: camp.subunitId })
-        .from(wbProjection)
-        .innerJoin(person, eq(person.id, wbProjection.personId))
-        .innerJoin(camp, eq(camp.id, person.campId))
-        .where(eq(wbProjection.id, projectionId))
-        .for("update", { of: wbProjection });
-      if (!row) throw new Refusal("That's no longer on the parade state.");
-      const label = `${row.rank} ${row.name}`;
-      if (!manAccess(by.actor, { subunitId: row.subunitId, campId: row.campId }).confirmsBack) throw new Refusal(`Only ${label}'s GC, PC or PS can say he's back.`);
-      if (row.p.closedAt) return label;
-      const now = new Date();
-      await tx.update(wbProjection).set({ backConfirmedAt: now, backConfirmedBy: by.actor.id, updatedAt: now }).where(eq(wbProjection.id, projectionId));
-      await audit({ action: "confirm-back", entity: "wb_projection", entityId: projectionId });
-      return label;
-    },
-  });
-  if (!res.ok) return res;
-  // the write's sync has run: closed by now if it has already ended
-  const [after] = await db.select({ closedAt: wbProjection.closedAt }).from(wbProjection).where(eq(wbProjection.id, projectionId));
-  return { ok: true, value: { label: res.value, closed: !!after?.closedAt } };
-}
-
-// ------------------------------------------------------------------ the Mini App
-
-/** Whether a record is on the parade state, and if not, why. */
-export type ParadeStatus = { on: true; note?: string; /** ended, waiting for Back: the projection to confirm */ back?: string } | { on: false; why: string };
-
-/**
- * For the record page and today's Day view, while projection is on (an empty
- * map while it's off: nothing to say). Syncs first, so what's left in the
- * plan is what really isn't there.
- */
-export async function paradeStatuses(
-  records: readonly { id: string; personId: string; kind: WbRecordKind; state: WbRecordState; absent: boolean; startAt: Date; endAt: Date | null }[],
-  now: Date = new Date(),
-): Promise<Map<string, ParadeStatus>> {
-  const out = new Map<string, ParadeStatus>();
-  if (!records.length || !(await projectionLive())) return out;
-  await syncQuietly();
-  const ids = records.map((r) => r.id);
-  const [owned, plan] = await Promise.all([
-    db
-      .select({ id: wbProjection.id, recordId: wbProjection.recordId, backConfirmedAt: wbProjection.backConfirmedAt })
-      .from(wbProjection)
-      .where(and(isNull(wbProjection.closedAt), inArray(wbProjection.recordId, ids))),
-    planNow(now),
-  ]);
-  const ownedBy = new Map(owned.map((o) => [o.recordId!, o]));
-  const noteOf = new Map(plan.notes.flatMap((n) => ("recordId" in n && n.recordId ? [[n.recordId, n] as const] : [])));
-  for (const r of records) {
-    if (!STANDING_STATES.includes(r.state) || !v1TypeOf(r)) continue;
-    const mine = ownedBy.get(r.id);
-    if (mine) {
-      const due = r.endAt !== null && r.endAt.getTime() <= now.getTime();
-      out.set(r.id, mine.backConfirmedAt ? { on: true, note: "Back confirmed: marked present when it ends" } : due ? { on: true, note: "ended, waiting for Back", back: mine.id } : { on: true });
-      continue;
-    }
-    const n = noteOf.get(r.id);
-    if (n?.op === "agrees") out.set(r.id, { on: true, note: "as the GC typed it" });
-    else if (n?.op === "conflict") out.set(r.id, { on: false, why: `the GC has him as ${n.has}` });
-    else if (n?.op === "waiting") out.set(r.id, { on: false, why: n.reason });
-    else if (n?.op === "closed-by-hand") out.set(r.id, { on: false, why: "a GC took it off by hand" });
-    else if (r.startAt.getTime() > now.getTime()) out.set(r.id, { on: false, why: "goes on when it starts" });
-    else if (r.endAt === null || r.endAt.getTime() > now.getTime()) out.set(r.id, { on: false, why: "his other record shows instead" });
-  }
-  return out;
-}
-
-/** paradeStatuses by record id (the Day view has ids, not rows). */
-export async function paradeStatusesOf(recordIds: readonly string[], now: Date = new Date()): Promise<Map<string, ParadeStatus>> {
-  if (!recordIds.length || !(await projectionLive())) return new Map();
-  const rows = await db
-    .select({ id: wbRecord.id, personId: wbRecord.personId, kind: wbRecord.kind, state: wbRecord.state, absent: wbRecord.absent, startAt: wbRecord.startAt, endAt: wbRecord.endAt })
-    .from(wbRecord)
-    .where(inArray(wbRecord.id, [...recordIds]));
-  return paradeStatuses(rows, now);
-}
-
-/** How many v1 absences and duties the projector owns now (Admin › Projection). */
-export async function projectedCounts(): Promise<{ absences: number; duties: number }> {
-  const rows = await db
-    .select({ kind: wbProjection.kind, n: sql<number>`count(*)::int` })
-    .from(wbProjection)
-    .where(isNull(wbProjection.closedAt))
-    .groupBy(wbProjection.kind);
-  const n = (k: string) => rows.find((r) => r.kind === k)?.n ?? 0;
-  return { absences: n("ABSENCE"), duties: n("DUTY") };
-}
-
-// ------------------------------------------------------------------ the admins' switch and hand-typed entries
-
-/** Admin › Projection's switch: Sabre owns the parade state, or the web app edits it as before. */
-export async function setProjection(by: Acting, on: boolean, now: Date = new Date()) {
-  return write(null, by, {
-    // turned on: the sync runs once it commits
-    parade: true,
-    async change({ tx, audit }) {
-      if (!screens(by.actor).admin) throw new Refusal("Only an admin can switch projection on or off.");
-      if (!(isEnabled("WHEREABOUTS") && isEnabled("PROJECTION"))) throw new Refusal("FEATURE_PROJECTION isn't set on Vercel, so it stays off.");
-      const [before] = await tx.select({ on: wbSetting.on }).from(wbSetting).where(eq(wbSetting.key, "PROJECTION"));
-      await tx
-        .insert(wbSetting)
-        .values({ key: "PROJECTION", on, updatedAt: now, updatedBy: by.actor.id })
-        .onConflictDoUpdate({ target: wbSetting.key, set: { on, updatedAt: now, updatedBy: by.actor.id } });
-      await audit({ action: on ? "projection-on" : "projection-off", entity: "wb_setting", entityId: null, before: { on: before?.on ?? true }, after: { on } });
-    },
-  });
-}
-
-/** An absence or Extra/RF/SOL on the parade state that Sabre didn't write: typed in the web app. */
-export interface HandTyped {
-  kind: "ABSENCE" | "DUTY";
-  id: string;
-  /** "PTE TAN (BDK)" */
-  who: string;
-  /** "MC 05/11–07/11", "RF @ SLR" */
-  what: string;
-}
-
-const ddmm = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "");
-const span = (a: string | null, b: string | null) => (a || b ? ` ${ddmm(a) || "?"}–${ddmm(b) || "?"}` : "");
-
-/**
- * Open v1 absences and duties no projection owns, in roster order (Admin ›
- * Projection, while Sabre owns the parade state). A duty's "RF @ X" home
- * absence goes with its duty, so it isn't listed on its own.
- */
-export async function handTyped(): Promise<HandTyped[]> {
-  const ownedAbsence = alias(wbProjection, "owned_absence");
-  const ownedDuty = alias(wbProjection, "owned_duty");
-  const serving = alias(camp, "serving");
-  const [absences, duties] = await Promise.all([
-    db
-      .select({ id: absence.id, rank: person.rank, name: person.name, campName: camp.name, type: absence.type, otherReason: absence.otherReason, startDate: absence.startDate, endDate: absence.endDate })
-      .from(absence)
-      .innerJoin(person, and(eq(person.id, absence.personId), eq(person.active, true)))
-      .innerJoin(camp, eq(camp.id, person.campId))
-      .innerJoin(subunit, eq(subunit.id, camp.subunitId))
-      .leftJoin(ownedAbsence, and(eq(ownedAbsence.absenceId, absence.id), isNull(ownedAbsence.closedAt)))
-      .where(and(isNull(absence.closedAt), isNull(absence.dutyId), isNull(ownedAbsence.id)))
-      .orderBy(subunit.sortOrder, camp.sortOrder, person.sortOrder),
-    db
-      .select({ id: duty.id, rank: duty.rank, name: duty.name, type: duty.type, campName: serving.name, startDate: duty.startDate, endDate: duty.endDate })
-      .from(duty)
-      .innerJoin(serving, eq(serving.id, duty.campId))
-      .innerJoin(subunit, eq(subunit.id, serving.subunitId))
-      .leftJoin(ownedDuty, and(eq(ownedDuty.dutyId, duty.id), isNull(ownedDuty.closedAt)))
-      .where(and(isNull(duty.closedAt), isNull(ownedDuty.id)))
-      .orderBy(subunit.sortOrder, serving.sortOrder, duty.name),
-  ]);
-  return [
-    ...absences.map((a) => ({
-      kind: "ABSENCE" as const,
-      id: a.id,
-      who: `${a.rank} ${a.name} (${a.campName})`,
-      what: `${a.type === "OTHERS" ? a.otherReason || "OTHERS" : a.type}${span(a.startDate, a.endDate)}`,
-    })),
-    ...duties.map((d) => ({ kind: "DUTY" as const, id: d.id, who: `${d.rank} ${d.name}`.trim(), what: `${d.type} @ ${d.campName}${span(d.startDate, d.endDate)}` })),
-  ];
-}
-
-/** "Take off" a hand-typed entry (admins): he's present, or the duty ends, written by the projector's v1 user. */
-export async function takeOffHandTyped(by: Acting, kind: HandTyped["kind"], id: string) {
-  return write(null, by, {
-    parade: true,
-    async change({ tx: t, audit }) {
-      const tx = t;
-      if (!screens(by.actor).admin) throw new Refusal("Only an admin can take an entry off the parade state.");
-      await ensureProjectorUser(tx);
-      if (kind === "ABSENCE") {
-        const [a] = await tx.select().from(absence).where(and(eq(absence.id, id), isNull(absence.closedAt))).for("update");
-        if (!a) throw new Refusal("That's already off the parade state.");
-        const [owner] = await tx.select({ id: wbProjection.id }).from(wbProjection).where(and(eq(wbProjection.absenceId, id), isNull(wbProjection.closedAt)));
-        if (owner || a.dutyId) throw new Refusal("Sabre wrote that one: change its record instead.");
-        await setStatusCore(tx, ME, { personIds: [a.personId], status: "PRESENT", otherReason: "", startDate: null, startTime: null, endDate: null, endTime: null, maTiming: "", maLocation: "" });
-        await audit({ action: "take-off", entity: "absence", entityId: id, before: { personId: a.personId, type: a.type, otherReason: a.otherReason, startDate: a.startDate, endDate: a.endDate } });
-      } else {
-        const [d] = await tx.select().from(duty).where(and(eq(duty.id, id), isNull(duty.closedAt))).for("update");
-        if (!d) throw new Refusal("That's already off the parade state.");
-        const [owner] = await tx.select({ id: wbProjection.id }).from(wbProjection).where(and(eq(wbProjection.dutyId, id), isNull(wbProjection.closedAt)));
-        if (owner) throw new Refusal("Sabre wrote that one: stand him down instead.");
-        await endDutyCore(tx, ME, id);
-        await audit({ action: "take-off", entity: "duty", entityId: id, before: { personId: d.personId, type: d.type, campId: d.campId, startDate: d.startDate, endDate: d.endDate } });
-      }
-    },
-  });
 }

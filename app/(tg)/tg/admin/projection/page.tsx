@@ -5,7 +5,8 @@ import { Group } from "@/components/tg/ui";
 import { isEnabled, requireFeaturePage } from "@/lib/flags";
 import { requireScreenPage } from "@/lib/wb/auth";
 import { weekdayCamps } from "@/lib/wb/forecast-data";
-import { diffNow, handTyped, projectedCounts, projectionLive } from "@/lib/wb/projection";
+import { projectionLive } from "@/lib/wb/projection";
+import { diffNow, handTyped, projectedCounts } from "@/lib/wb/projection-admin";
 
 // Admin › Projection: is the parade state fed from the timeline (the switch,
 // under FEATURE_PROJECTION on Vercel), what would change right now, the

@@ -12,7 +12,7 @@ import { KIND_LABEL } from "@/lib/wb/domain/describe";
 import { manAccess, recordAccess, visitAccess } from "@/lib/wb/domain/access";
 import { isOutcome, VISIT_KINDS } from "@/lib/wb/domain/rules";
 import { photoIds, readDiagnoses } from "@/lib/wb/medical";
-import { paradeStatuses } from "@/lib/wb/projection";
+import { paradeStatuses } from "@/lib/wb/projection-status";
 import { recordView } from "@/lib/wb/records";
 import { visitOf } from "@/lib/wb/visits";
 

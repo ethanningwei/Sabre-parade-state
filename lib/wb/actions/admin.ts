@@ -7,7 +7,7 @@ import * as writes from "@/lib/wb/admin";
 import { actionMember, requireScreen } from "@/lib/wb/auth";
 import { miniApp } from "@/lib/wb/input";
 import { place } from "@/lib/wb/format";
-import { setProjection, takeOffHandTyped } from "@/lib/wb/projection";
+import { setProjection, takeOffHandTyped } from "@/lib/wb/projection-admin";
 import { WB_ROLES } from "@/lib/wb/db/schema";
 import { rosterContaining } from "@/lib/wb/roster";
 import type { Outcome } from "@/lib/wb/write";

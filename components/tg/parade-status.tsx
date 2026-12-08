@@ -1,5 +1,5 @@
 import { ClipboardCheck, ClipboardX } from "lucide-react";
-import type { ParadeStatus } from "@/lib/wb/projection";
+import type { ParadeStatus } from "@/lib/wb/projection-status";
 
 // Whether a record has reached the parade state (projection on). An icon and
 // words, so it never rests on colour alone. Server-rendered.

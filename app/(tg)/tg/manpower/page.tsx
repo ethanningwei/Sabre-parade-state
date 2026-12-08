@@ -14,7 +14,7 @@ import { dayMonthYear, todaySgt } from "@/lib/wb/domain/timeline";
 import { campsInfo, dayView, FORECAST_DAYS, forecastScope, grid } from "@/lib/wb/forecast-data";
 import { place } from "@/lib/wb/format";
 import { currentPhase } from "@/lib/wb/phase";
-import { paradeStatusesOf, type ParadeStatus } from "@/lib/wb/projection";
+import { paradeStatusesOf, type ParadeStatus } from "@/lib/wb/projection-status";
 
 type Search = { date?: string | string[]; camp?: string | string[]; view?: string | string[] };
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : null);

@@ -18,7 +18,7 @@ import { isWaiting, WAITING_REPLY } from "@/lib/wb/domain/roster-flow";
 import { closeRf } from "@/lib/wb/rf";
 import { BACK_CALLBACK, STAYOUT_CALLBACK } from "@/lib/wb/domain/projection-kinds";
 import { stayoutMessage } from "@/lib/wb/domain/stayout";
-import { confirmBack } from "@/lib/wb/projection";
+import { confirmBack } from "@/lib/wb/projection-back";
 import { markStayout } from "@/lib/wb/stayout";
 import { CARD_CALLBACK, NOT_RIGHT_CALLBACK, ONENS_CALLBACK } from "./cards";
 import { matchSubunit, QUICK_COMMANDS } from "./commands";
