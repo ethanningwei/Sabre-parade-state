@@ -1,13 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
-import { actionMember } from "@/lib/wb/auth";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import { MAX_ASSIGN, MAX_NEED, RF_ROLES, WB_ASSIGNMENT_TYPES } from "@/lib/wb/domain/rf";
-import { dutyRangeFrom, miniApp, rangeShape, zId } from "@/lib/wb/input";
+import { dutyRangeFrom, rangeShape, zId } from "@/lib/wb/input";
 import { assign, closeRf, deploy, raiseRf, standDown } from "@/lib/wb/rf";
-import { courier } from "@/lib/wb/telegram/courier";
 
 // The Mini App's RF actions: raise a request, deploy a man to it, close it,
 // stand a man down, and Assign Extra/RF/SOL directly. Rules and permissions
@@ -15,8 +13,6 @@ import { courier } from "@/lib/wb/telegram/courier";
 
 /** An RF or Extra covers a few shifts; SOL can run for weeks. */
 const MAX_DAYS = { RF: 31, EXTRA: 31, SOL: 92 } as const;
-
-const commander = async () => miniApp(await actionMember());
 
 // ------------------------------------------------------------------ requests
 
@@ -30,38 +26,30 @@ const raiseInput = z.object({
 
 export async function raiseRequest(input: z.input<typeof raiseInput>) {
   requireFeature();
-  return run(async () => {
-    const by = await commander();
+  return memberAction(async ({ by, courier }) => {
     const a = raiseInput.parse(input);
-    const res = await raiseRf(await courier(), by, { campId: a.campId, role: a.role, need: a.need, reason: a.reason.toUpperCase(), ...dutyRangeFrom(a, MAX_DAYS.RF) });
-    if (!res.ok) throw new UserError(res.error);
-    return { requestId: res.value.request.id, delivery: res.value.delivery, chats: res.value.chats };
+    const res = unwrap(await raiseRf(await courier(), by, { campId: a.campId, role: a.role, need: a.need, reason: a.reason.toUpperCase(), ...dutyRangeFrom(a, MAX_DAYS.RF) }));
+    return { requestId: res.request.id, delivery: res.delivery, chats: res.chats };
   });
 }
 
 export async function deployMan(requestId: string, personId: string) {
   requireFeature();
-  return run(async () => {
-    const res = await deploy(await courier(), await commander(), zId.parse(requestId), zId.parse(personId));
-    if (!res.ok) throw new UserError(res.error);
-    return { state: res.value.request.state, away: res.value.away };
+  return memberAction(async ({ by, courier }) => {
+    const res = unwrap(await deploy(await courier(), by, zId.parse(requestId), zId.parse(personId)));
+    return { state: res.request.state, away: res.away };
   });
 }
 
 export async function closeRequest(requestId: string) {
   requireFeature();
-  return run(async () => {
-    const res = await closeRf(await courier(), await commander(), zId.parse(requestId));
-    if (!res.ok) throw new UserError(res.error);
-    return { stillSent: res.value.deployed.length };
-  });
+  return memberAction(async ({ by, courier }) => ({ stillSent: unwrap(await closeRf(await courier(), by, zId.parse(requestId))).deployed.length }));
 }
 
 export async function standDownMan(assignmentId: string) {
   requireFeature();
-  return run(async () => {
-    const res = await standDown(await courier(), await commander(), zId.parse(assignmentId));
-    if (!res.ok) throw new UserError(res.error);
+  return memberAction(async ({ by, courier }) => {
+    unwrap(await standDown(await courier(), by, zId.parse(assignmentId)));
     return undefined;
   });
 }
@@ -78,11 +66,9 @@ const assignInput = z.object({
 
 export async function assignMen(input: z.input<typeof assignInput>) {
   requireFeature();
-  return run(async () => {
-    const by = await commander();
+  return memberAction(async ({ by, courier }) => {
     const a = assignInput.parse(input);
-    const res = await assign(await courier(), by, { type: a.type, campId: a.type === "SOL" ? null : a.campId, personIds: [...new Set(a.personIds)], note: a.note, ...dutyRangeFrom(a, MAX_DAYS[a.type]) });
-    if (!res.ok) throw new UserError(res.error);
-    return { count: res.value.ids.length };
+    const res = unwrap(await assign(await courier(), by, { type: a.type, campId: a.type === "SOL" ? null : a.campId, personIds: [...new Set(a.personIds)], note: a.note, ...dutyRangeFrom(a, MAX_DAYS[a.type]) }));
+    return { count: res.ids.length };
   });
 }
