@@ -387,7 +387,8 @@ describe("timeline (DB)", () => {
     const proxy = (ids: string[]) => ids.map((personId) => ({ ...ev, personId, memberId: null, createdVia: "PROXY" as const }));
     const c = recordingCourier();
     expect(await submit(c, await acting(PS), proxy([...pl6People, pl5Person]))).toEqual({ ok: false, error: "LCP PARTHIV isn't in your scope." });
-    expect(ok(await submit(c, await acting(PS), proxy(pl6People))).records).toHaveLength(3);
+    // the views come back in the order they were asked for (loaded in one query)
+    expect(ok(await submit(c, await acting(PS), proxy(pl6People))).records.map((r) => r.personId)).toEqual(pl6People);
     const rows = await db.select().from(wbRecord);
     expect(rows).toHaveLength(3);
     expect(rows.every((r) => r.createdVia === "PROXY" && r.memberId === null && r.state === "RECORDED" && r.detail === "DV DRIVER COURSE @ MAJU")).toBe(true);
@@ -400,6 +401,20 @@ describe("timeline (DB)", () => {
     // a trooper with no grants can't
     expect(await submit(c, await acting(TROOPER), proxy([pl6People[0]]))).toMatchObject({ ok: false, error: expect.stringMatching(/isn't in your scope/) });
     expect(await db.select().from(wbRecord).where(eq(wbRecord.personId, pl6People[0]))).toHaveLength(1);
+  });
+
+  it("add for several men: someone who has left the roster refuses the whole list", async (ctx) => {
+    if (!reachable) ctx.skip();
+    await setup();
+    const ev = eventFrom({ what: "DV driver course", place: "Maju", startDate: day(5), endDate: day(9), timeStart: "0000", timeEnd: "2359" });
+    const proxy = (ids: string[]) => ids.map((personId) => ({ ...ev, personId, memberId: null, createdVia: "PROXY" as const }));
+    await db.update(person).set({ active: false }).where(eq(person.id, pl6People[1]));
+    try {
+      expect(await submit(recordingCourier(), await acting(PS), proxy(pl6People))).toEqual({ ok: false, error: "Someone on that list has left the roster." });
+      expect(await db.select().from(wbRecord)).toHaveLength(0);
+    } finally {
+      await db.update(person).set({ active: true }).where(eq(person.id, pl6People[1]));
+    }
   });
 });
 

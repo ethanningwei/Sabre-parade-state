@@ -303,24 +303,33 @@ export async function peopleInScope(grants: readonly GrantRow[], purpose: "decid
   return rows.filter((p) => manAccess({ grants }, p)[purpose === "decide" ? "commands" : "proxies"]);
 }
 
+const scopedColumns = {
+  personId: person.id,
+  rank: person.rank,
+  name: person.name,
+  campId: camp.id,
+  campName: camp.name,
+  subunitId: subunit.id,
+  subunitName: subunit.name,
+  active: person.active,
+};
+
 /** Where a roster person stands, for scope checks. */
 export async function personWhere(personId: string, tx: Db = db): Promise<ScopedPerson | null> {
-  const [p] = await tx
-    .select({
-      personId: person.id,
-      rank: person.rank,
-      name: person.name,
-      campId: camp.id,
-      campName: camp.name,
-      subunitId: subunit.id,
-      subunitName: subunit.name,
-      active: person.active,
-    })
+  return (await peopleWhere([personId], tx)).get(personId) ?? null;
+}
+
+/** personWhere for several men in one query: the active ones, by person id. */
+export async function peopleWhere(personIds: readonly string[], tx: Db = db): Promise<Map<string, ScopedPerson>> {
+  if (!personIds.length) return new Map();
+  const rows = await tx
+    .select(scopedColumns)
     .from(person)
     .innerJoin(camp, eq(camp.id, person.campId))
     .innerJoin(subunit, eq(subunit.id, camp.subunitId))
-    .where(eq(person.id, personId));
-  return p && p.active ? p : null;
+    .where(inArray(person.id, [...new Set(personIds)]));
+  // the row as read (active included), as personWhere always returned it
+  return new Map(rows.filter((p) => p.active).map((p) => [p.personId, p]));
 }
 
 /** The roles a roster person's account holds (any scope): who approves his requests depends on them. */

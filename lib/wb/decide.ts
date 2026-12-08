@@ -21,7 +21,7 @@ import {
   type RecordAction,
 } from "@/lib/wb/domain/rules";
 import type { Db } from "@/lib/wb/db/types";
-import { memberLabel, personWhere, recordView, recordViews, rolesOfPerson, sameVisit, type RecordView } from "@/lib/wb/records";
+import { memberLabel, peopleWhere, recordView, recordViews, rolesOfPerson, sameVisit, type RecordView } from "@/lib/wb/records";
 import { noticeText, outcomeButton, reportedButtons } from "@/lib/wb/telegram/cards";
 import type { Courier } from "@/lib/wb/telegram/courier";
 import { write, type Acting, type Outcome } from "@/lib/wb/write";
@@ -95,6 +95,8 @@ export async function submit(courier: Courier, by: Acting, recs: NewRecord[]): P
     async change({ tx, audit }) {
       /** the reports a reporter may approve himself, by index */
       const selfApproved = new Set<number>();
+      // everyone it's for, in one query (Add for several men can name up to 40)
+      const where = await peopleWhere(recs.filter((r) => r.createdVia !== "SELF").map((r) => r.personId), tx);
       for (const [i, r] of recs.entries()) {
         if (r.createdVia === "SELF") {
           if (r.personId !== actor.personId) throw new Refusal("That isn't yours.");
@@ -105,7 +107,7 @@ export async function submit(courier: Courier, by: Acting, recs: NewRecord[]): P
         }
         const refusal = proxyRefusal(r.kind);
         if (refusal) throw new Refusal(refusal);
-        const p = await personWhere(r.personId, tx);
+        const p = where.get(r.personId);
         if (!p) throw new Refusal("Someone on that list has left the roster.");
         if (!REPORTED_KINDS.includes(r.kind)) {
           if (!manAccess(actor, p).proxies) throw new Refusal(`${p.rank} ${p.name} isn't in your scope.`);
@@ -162,7 +164,8 @@ export async function submit(courier: Courier, by: Acting, recs: NewRecord[]): P
       return rows.map((r) => r.id);
     },
     async tell(ids, c) {
-      const records = (await Promise.all(ids.map((id) => recordView(id)))).filter((r): r is RecordView => !!r);
+      const byId = new Map((await recordViews(ids)).map((r) => [r.id, r]));
+      const records = ids.flatMap((id) => byId.get(id) ?? []);
       let delivery: Delivery | null = null;
       let added: string | null = null;
       for (const r of records) {

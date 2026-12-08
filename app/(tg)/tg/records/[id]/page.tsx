@@ -35,19 +35,18 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
   }
 
   const medical = VISIT_KINDS.includes(r.kind) || isOutcome(r.kind);
-  const visit = medical ? await visitOf(r.id) : null;
+  // projection on: is it on the parade state yet? (independent of the visit, so read alongside it)
+  const [visit, statuses] = await Promise.all([medical ? visitOf(r.id) : null, paradeStatuses([r])]);
   const onVisit = visit ? visitAccess(member, visit) : null;
   // once he's recorded what the doctor gave, the approval can only be voided
   const can = recordAccess(member, { ...r, hasOutcome: !!visit && r.id === visit.anchor.id && visit.outcome.length > 0 });
   // the diagnosis and photo: read (and audited) only for someone allowed, and only when there's an outcome to show
   const sees = !!visit && !!onVisit?.seeMedical && visit.outcome.length > 0;
-  const diagnoses = sees ? await readDiagnoses(member, visit.outcome, "MINIAPP") : null;
-  const photo = sees ? [...(await photoIds(visit.outcome))][0] ?? null : null;
+  const [diagnoses, photo] = sees ? await Promise.all([readDiagnoses(member, visit.outcome, "MINIAPP"), photoIds(visit.outcome).then((ids) => [...ids][0] ?? null)]) : [null, null];
   const canOutcome = !!onVisit?.recordOutcome;
   // a pending or rejected report sick has nothing to show yet
   const showVisit = !!visit && (canOutcome || visit.outcome.length > 0 || !!visit.anchor.outcomeAt);
-  // projection on: is it on the parade state yet?
-  const parade = (await paradeStatuses([r])).get(r.id);
+  const parade = statuses.get(r.id);
   // ended and still on it: his GC, PC or PS says he's back (the web app can't, while Sabre owns the parade state)
   const back = parade?.on && parade.back && manAccess(member, r).confirmsBack ? parade.back : null;
 

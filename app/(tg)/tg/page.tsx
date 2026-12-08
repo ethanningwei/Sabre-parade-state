@@ -48,7 +48,7 @@ export default async function TgHome() {
   const now = new Date();
   const today = todaySgt(now);
   const [[me, self], pending, owed, openRf, short, waiting, paradeIssues, strengths, back] = await Promise.all([
-    Promise.all([profileOf(member), rosterSelf(member)]),
+    rosterSelf(member).then(async (self) => [await profileOf(member, self), self] as const),
     decides ? pendingFor(member) : Promise.resolve([] as RecordView[]),
     decides ? onensOwedFor(member.grants) : Promise.resolve([] as RecordView[]),
     rf ? openRequests(now) : Promise.resolve([]),

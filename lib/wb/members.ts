@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { camp, person, subunit } from "@/lib/db/schema";
 import type { Member } from "@/lib/wb/auth";
+import type { ScopedPerson } from "@/lib/wb/records";
 
 export interface Profile {
   rank: string;
@@ -13,8 +14,14 @@ export interface Profile {
   onRoster: boolean;
 }
 
-/** Who a member is, from the roster if linked, else from what they told us. */
-export async function profileOf(m: Member): Promise<Profile> {
+/**
+ * Who a member is, from the roster if linked, else from what they told us.
+ * `self`: his roster person already in hand (rosterSelf), which saves the read.
+ */
+export async function profileOf(m: Member, self?: ScopedPerson | null): Promise<Profile> {
+  if (self && self.personId === m.personId) {
+    return { rank: self.rank, name: self.name, campName: self.campName, subunitId: self.subunitId, subunitName: self.subunitName, onRoster: true };
+  }
   if (m.personId) {
     const [r] = await db
       .select({ rank: person.rank, name: person.name, campName: camp.name, subunitId: subunit.id, subunitName: subunit.name })
