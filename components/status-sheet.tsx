@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { setStatus } from "@/lib/actions/attendance";
 import { ABSENCE_TYPES, DATED_ABSENCE_TYPES, type AbsenceType, type SnapshotPerson } from "@/lib/parade/types";
 import { STATUS_HINT, STATUS_LABEL } from "@/lib/status";
@@ -40,10 +40,10 @@ export function StatusSheet({
 }) {
   const single = people.length === 1 ? people[0] : null;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
-        <SheetHeader className="pb-2">
-          <SheetTitle className="text-lg">
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="pb-2">
+          <DrawerTitle className="text-lg">
             {single ? (
               <>
                 <span className="text-muted-foreground">{single.rank}</span> {single.name}
@@ -51,10 +51,10 @@ export function StatusSheet({
             ) : (
               `${people.length} people`
             )}
-          </SheetTitle>
-          <SheetDescription>
+          </DrawerTitle>
+          <DrawerDescription>
             {single ? "Update attendance" : people.map((p) => `${p.rank} ${p.name}`).join(", ")}
-          </SheetDescription>
+          </DrawerDescription>
           {single && sabreHistory && (
             // a full load: the Mini App has its own layout
             <a href={`/tg/people/${single.id}`} className="-ml-0.5 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm font-medium text-primary active:opacity-70">
@@ -62,7 +62,7 @@ export function StatusSheet({
               <ChevronRight className="size-4" />
             </a>
           )}
-        </SheetHeader>
+        </DrawerHeader>
         {people.length > 0 && (
           <StatusForm
             key={people.map((p) => p.id).join()}
@@ -73,8 +73,8 @@ export function StatusSheet({
             onSaved={onSaved}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
 

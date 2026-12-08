@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { removePerson, savePerson } from "@/lib/actions/admin";
 
 interface Camp {
@@ -86,8 +86,8 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
         {visible.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Nobody found.</li>}
       </ul>
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent>
           {editing !== null && (
             <PersonForm
               key={editing === "new" ? "new" : editing.id}
@@ -97,8 +97,8 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
               onDone={() => setEditing(null)}
             />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -123,9 +123,9 @@ function PersonForm({
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <SheetHeader className="px-0">
-        <SheetTitle className="text-lg">{person ? "Edit person" : "Add person"}</SheetTitle>
-      </SheetHeader>
+      <DrawerHeader className="px-0">
+        <DrawerTitle className="text-lg">{person ? "Edit person" : "Add person"}</DrawerTitle>
+      </DrawerHeader>
       <div className="grid grid-cols-[6rem_1fr] gap-3">
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">Rank</Label>

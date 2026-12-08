@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { endDuty, saveDuty } from "@/lib/actions/duties";
 import { ddmmyy } from "@/lib/parade/time";
 import { DUTY_TYPES, type DutyType, type SnapshotDuty } from "@/lib/parade/types";
@@ -161,12 +161,12 @@ export function DutiesView({
         </section>
       )}
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
-          <SheetHeader className="pb-2">
-            <SheetTitle className="text-lg">{editing === "new" ? "Add Extra / RF / SOL" : "Edit"}</SheetTitle>
-            <SheetDescription>{editing && editing !== "new" ? `${editing.rank} ${editing.name}` : "Who is serving, and where"}</SheetDescription>
-          </SheetHeader>
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent>
+          <DrawerHeader className="pb-2">
+            <DrawerTitle className="text-lg">{editing === "new" ? "Add Extra / RF / SOL" : "Edit"}</DrawerTitle>
+            <DrawerDescription>{editing && editing !== "new" ? `${editing.rank} ${editing.name}` : "Who is serving, and where"}</DrawerDescription>
+          </DrawerHeader>
           {editing !== null && (
             <DutyForm
               key={editing === "new" ? "new" : editing.id}
@@ -177,8 +177,8 @@ export function DutiesView({
               onDone={() => setEditing(null)}
             />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import {
   createCamp,
   createSubunit,
@@ -107,13 +107,13 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
         <Plus /> Add subunit
       </Button>
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+var(--bleed))]">
           {editing && (
             <EditForm key={JSON.stringify(editing)} editing={editing} subunits={subunits} pending={pending} act={act} />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -157,9 +157,9 @@ function EditForm({
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-4">
-      <SheetHeader className="px-0">
-        <SheetTitle className="text-lg">{title}</SheetTitle>
-      </SheetHeader>
+      <DrawerHeader className="px-0">
+        <DrawerTitle className="text-lg">{title}</DrawerTitle>
+      </DrawerHeader>
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">Name (printed exactly as typed)</Label>
         <Input
