@@ -42,24 +42,24 @@
 }
 
 /* ---------------------------------------------------------------- motion */
-/* Everything below is opt-in and switched off for reduced motion. Only
-   opacity and transform move, so nothing reflows. */
+/* Opt-in classes. Only opacity and transform move, so nothing reflows.
+   Screens opened many times a day get a short rise, not a parade: the
+   stagger stops after the fourth item. Reduced motion keeps the fades. */
 @media (prefers-reduced-motion: no-preference) {
-  /* a list item or screen arriving: up 6px and in, staggered by --i */
+  /* a list item or screen arriving: up 4px and in, staggered by --i */
   .tg-app .tg-enter {
-    animation: tg-enter 220ms var(--tg-ease) both;
-    animation-delay: calc(min(var(--i, 0), 8) * 35ms);
+    animation: tg-enter 200ms var(--tg-ease) both;
+    animation-delay: calc(min(var(--i, 0), 4) * 30ms);
   }
   /* the next question appearing under a Yes/No or a choice */
   .tg-app .tg-reveal {
-    animation: tg-reveal 180ms var(--tg-ease) both;
+    animation: tg-reveal 200ms var(--tg-ease) both;
   }
-  /* the Done tick */
+  /* the Done tick (rare: the one place with a flourish) */
   .tg-app .tg-pop {
-    animation: tg-pop 260ms var(--tg-ease) both;
+    animation: tg-pop 300ms var(--tg-ease) both;
     animation-delay: 60ms;
   }
-  /* press feedback on rows, tiles and buttons */
   /* the same press as globals.css's `press` (Button has it built in): both set
      `scale`, so a Button that also carries .tg-press doesn't press twice */
   .tg-app .tg-press {
@@ -76,11 +76,22 @@
     animation: tg-pulse 1.4s ease-in-out infinite;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .tg-app :is(.tg-enter, .tg-reveal, .tg-pop) {
+    animation: tg-fade 150ms ease-out both;
+  }
+  .tg-app .tg-press {
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+}
 
 @keyframes tg-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 @keyframes tg-reveal {
@@ -92,9 +103,15 @@
 @keyframes tg-pop {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.9);
   }
 }
+@keyframes tg-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* as globals.css's --animate-skeleton */
 @keyframes tg-pulse {
   50% {
     opacity: 0.55;
