@@ -7,12 +7,14 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { decideRecord, undoDecision } from "@/lib/wb/actions/records";
 import { useAction } from "./form-bits";
-import { tick } from "./webapp";
+import { buzzError, buzzSuccess, tick } from "./webapp";
 
 // How far a card must travel before letting go decides it, and how far it has
 // to move sideways before it counts as a swipe rather than a scroll or a tap.
 const DECIDE_AT = 0.32;
 const START_AT = 10;
+// the icon grows from .8 to 1.1 toward the line; reduced motion: colour only
+const ICON = "size-5 scale-[calc(0.8+0.3*var(--p,0))] motion-reduce:scale-100";
 
 /**
  * Inbox's shortcut: swipe a request right to approve or left to reject (no
@@ -41,6 +43,8 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
     if (!el) return;
     el.style.transform = `translateX(${x}px)`;
     el.style.opacity = gone ? "0" : "";
+    // 0 to 1 over the way to the decide line: drives the colour and icon behind
+    box.current?.style.setProperty("--p", String(Math.min(1, Math.abs(x) / (width() * DECIDE_AT))));
   };
 
   // at rest: home, or flown off once decided (reduced motion: fades in place)
@@ -55,6 +59,8 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
   const side = dragging ? lean : sign(rest);
 
   const decide = (dir: 1 | -1) => {
+    if (dir === 1) buzzSuccess();
+    else buzzError();
     setOff(dir * (width() + 24));
     const action = dir === 1 ? "approve" : "reject";
     call(
@@ -133,14 +139,16 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
             side >= 0 ? "justify-start bg-present" : "justify-end bg-destructive",
             side === 0 && "invisible",
           )}
+          // deepens as the card nears the line (--p is written by place())
+          style={{ opacity: "calc(0.4 + 0.6 * var(--p, 0))" }}
         >
           {side >= 0 ? (
             <span className="flex items-center gap-2">
-              <Check className="size-5" strokeWidth={2.75} /> Approve
+              <Check className={ICON} strokeWidth={2.75} /> Approve
             </span>
           ) : (
             <span className="flex items-center gap-2">
-              Reject <X className="size-5" strokeWidth={2.75} />
+              Reject <X className={ICON} strokeWidth={2.75} />
             </span>
           )}
         </div>
