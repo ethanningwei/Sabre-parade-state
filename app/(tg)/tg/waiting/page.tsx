@@ -24,7 +24,7 @@ export default async function WaitingPage() {
         <span className="flex size-14 items-center justify-center rounded-full bg-card text-muted-foreground [&_svg]:size-7">
           <Hourglass aria-hidden />
         </span>
-        <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-balance">Waiting to be added to the parade state</h1>
+        <h1 className="text-title font-semibold tracking-tight text-balance">Waiting to be added to the parade state</h1>
         <p className="text-sm text-muted-foreground">Your PS can see you and will add you. You&apos;ll get a message from Sabre when it&apos;s done.</p>
       </div>
 

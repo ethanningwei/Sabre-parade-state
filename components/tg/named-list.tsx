@@ -101,8 +101,8 @@ export function NamedList({ campName, men, initialPicked, send, coyText }: { cam
         </div>
       )}
       <ErrorBox error={error} />
-      <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg shadow-black/5 backdrop-blur">
-        <p className="flex-1 text-sm">
+      <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-[22px] border border-transparent bg-card p-2 shadow-float">
+        <p className="flex-1 pl-2 text-sm">
           <span className="text-xl font-semibold tabular-nums">{chosen.length}</span>
           <span className="text-muted-foreground"> picked</span>
         </p>

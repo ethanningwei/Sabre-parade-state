@@ -11,7 +11,7 @@ import { TAKEN_MESSAGE } from "@/lib/wb/domain/registration";
 import { place } from "@/lib/wb/format";
 import { RANKS, rolesFor } from "@/lib/wb/domain/roles";
 import type { SubunitWithCamps } from "@/lib/wb/roster";
-import { Submit } from "./form-bits";
+import { Header, Submit } from "./form-bits";
 import { buzzError, buzzSuccess } from "./webapp";
 import { bigButtonClass, fieldClass, inputClass } from "./ui";
 
@@ -66,16 +66,11 @@ export function RegisterFlow({ structure, initial }: { structure: SubunitWithCam
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Register</h1>
-        <p className="text-sm text-muted-foreground">
-          Sabre takes your report sick, MA, leave and off, and puts them in front of your commanders.
-        </p>
-      </header>
+      <Header title="Register" hint="Sabre takes your report sick, MA, leave and off, and puts them in front of your commanders." />
 
       {step.at === "name" && (
         <form
-          className="flex flex-col gap-3"
+          className="tg-reveal flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             search();
@@ -100,7 +95,7 @@ export function RegisterFlow({ structure, initial }: { structure: SubunitWithCam
       )}
 
       {step.at === "nomatch" && (
-        <section className="flex flex-col gap-3">
+        <section className="tg-reveal flex flex-col gap-3">
           <p className="font-medium">I can&apos;t find “{step.typed}”</p>
           <p className="text-sm text-muted-foreground">
             Almost everybody is on the parade state, so check the spelling first, or try the other name you go by (your
@@ -117,7 +112,7 @@ export function RegisterFlow({ structure, initial }: { structure: SubunitWithCam
       )}
 
       {step.at === "confirm" && (
-        <section className="flex flex-col gap-3">
+        <section className="tg-reveal flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">Found you:</p>
           <div className="rounded-2xl bg-card p-4">
             <p className="font-medium">{describe(step.person)}</p>
@@ -134,7 +129,7 @@ export function RegisterFlow({ structure, initial }: { structure: SubunitWithCam
       )}
 
       {step.at === "pick" && (
-        <section className="flex flex-col gap-2">
+        <section className="tg-reveal flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">Which one is you?</p>
           {step.people.map((p) => (
             <button
@@ -203,7 +198,7 @@ function SelfForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="tg-reveal flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (missing || !sub) return;
@@ -294,7 +289,7 @@ function DetailsForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="tg-reveal flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit(d);
@@ -322,8 +317,8 @@ function DetailsForm({
             ["TEMP", "Yes, until a date"],
           ] as const
         ).map(([v, label]) => (
-          <label key={v} className="flex min-h-12 items-center gap-3 rounded-xl bg-card px-3.5">
-            <input type="radio" name="stayout" checked={d.stayout === v} onChange={() => setD({ ...d, stayout: v })} className="size-4" />
+          <label key={v} className="flex min-h-12 items-center gap-3 rounded-xl bg-card px-3.5 transition-colors duration-150 active:bg-muted">
+            <input type="radio" name="stayout" checked={d.stayout === v} onChange={() => setD({ ...d, stayout: v })} className="size-4 accent-primary" />
             {label}
           </label>
         ))}

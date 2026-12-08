@@ -72,7 +72,7 @@ export default async function TgHome() {
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-sm text-muted-foreground">{greeting(now)}</p>
-            <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight">
+            <h1 className="text-title font-semibold tracking-tight">
               {me.rank} {me.name}
             </h1>
             <p className="text-sm text-muted-foreground">{place(me.campName, me.subunitName) || "No camp yet"}</p>

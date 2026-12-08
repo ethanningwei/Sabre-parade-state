@@ -73,8 +73,8 @@ export function AssignForm({ people, camps, today }: { people: PersonItem[]; cam
       {step === "who" ? (
         <>
           <PeopleList people={people} picked={picked} onToggle={toggle} />
-          <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-2xl border bg-card/95 p-3 shadow-lg shadow-black/5 backdrop-blur">
-            <p className="text-sm">{picked.size ? `${picked.size} picked` : "Pick who it's for."}</p>
+          <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-[22px] border border-transparent bg-card p-2 shadow-float">
+            <p className="px-2 pt-1 text-sm">{picked.size ? `${picked.size} picked` : "Pick who it's for."}</p>
             <BigButton onClick={() => setStep("what")} missing={picked.size ? null : "Pick at least one man."}>
               Next
             </BigButton>

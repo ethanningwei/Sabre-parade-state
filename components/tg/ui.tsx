@@ -63,7 +63,7 @@ export function Segmented({ items, label }: { items: { href: string; label: stri
           replace
           aria-current={t.on ? "page" : undefined}
           className={cn(
-            "flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2 text-sm font-medium transition-colors duration-150",
+            "flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] px-2 text-sm font-medium transition-colors duration-150",
             t.on ? "bg-card text-foreground shadow-xs" : "text-muted-foreground active:bg-card/60",
           )}
         >

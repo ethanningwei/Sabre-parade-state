@@ -171,7 +171,7 @@ export function BigButton({
 export function Header({ title, hint }: { title: string; hint?: React.ReactNode }) {
   return (
     <header className="flex flex-col gap-1 px-1">
-      <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-balance">{title}</h1>
+      <h1 className="text-title font-semibold tracking-tight text-balance">{title}</h1>
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </header>
   );
