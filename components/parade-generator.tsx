@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronRight, Loader2, RefreshCw, Send } from "lucide-re
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
-import { buzzSuccess } from "@/components/tg/webapp";
+import { buzzError, buzzSuccess } from "@/components/tg/webapp";
 import { CaaChip } from "@/components/caa-chip";
 import { CopyButton } from "@/components/copy-button";
 import {
@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { generateParadeState, sendParadeState } from "@/lib/actions/parade";
 import { formatSgt } from "@/lib/format";
-import { ddmmyy } from "@/lib/parade/time";
+import { ddmmyy, toSgt } from "@/lib/parade/time";
 import type { Issue, IssueTarget } from "@/lib/parade/types";
 
 interface Sent {
@@ -63,6 +63,8 @@ export function ParadeGenerator({
   const [issues, setIssues] = useState<Issue[]>(initialIssues);
   const [result, setResult] = useState<{ id: string; text: string; caa: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // set once Send succeeds: the stamp (cleared when the state is regenerated)
+  const [sentStamp, setSentStamp] = useState<{ id: string; at: string } | null>(null);
   const [generating, startGenerate] = useTransition();
   const [sending, startSend] = useTransition();
 
@@ -72,14 +74,20 @@ export function ParadeGenerator({
   function generate() {
     startGenerate(async () => {
       const res = await generateParadeState(caa);
-      if (!res.ok) return void toast.error(res.error);
+      if (!res.ok) {
+        buzzError();
+        return void toast.error(res.error);
+      }
       if ("id" in res.data) {
         setIssues([]);
+        setSentStamp(null);
         buzzSuccess();
         setResult({ id: res.data.id, text: res.data.text, caa: `${ddmmyy(caa.date)} ${caa.time}H` });
       } else {
+        buzzError();
         setIssues(res.data.issues);
         setResult(null);
+        setSentStamp(null);
         toast.error(`${res.data.issues.length} issue(s) to fix first`);
       }
     });
@@ -90,8 +98,14 @@ export function ParadeGenerator({
     startSend(async () => {
       const res = await sendParadeState(result.id);
       setConfirming(false);
-      if (res.ok) toast.success(`Sent to Telegram${res.data.parts > 1 ? ` in ${res.data.parts} parts` : ""}`);
-      else toast.error(res.error);
+      if (res.ok) {
+        buzzSuccess();
+        setSentStamp({ id: result.id, at: toSgt(new Date()).time });
+        toast.success(`Sent to Telegram${res.data.parts > 1 ? ` in ${res.data.parts} parts` : ""}`);
+      } else {
+        buzzError();
+        toast.error(res.error);
+      }
     });
   }
 
@@ -162,6 +176,16 @@ export function ParadeGenerator({
 
       {result && (
         <section className="flex flex-col gap-3">
+          {sentStamp?.id === result.id && (
+            <div role="status" className="stamp-in flex flex-col items-center gap-1 rounded-2xl bg-card px-4 py-6 text-center">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-present" aria-hidden>
+                <circle cx="12" cy="12" r="10" opacity=".3" />
+                <path className="tick-draw" pathLength={24} d="M7 12.5l3.5 3.5L17 9" />
+              </svg>
+              <p className="mt-1 text-xl font-semibold tracking-tight">SENT {sentStamp.at}</p>
+              <p className="text-sm text-muted-foreground">CAA {result.caa}</p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <CopyButton text={result.text} size="lg" className="h-11 flex-1" />
             {isAdmin && (
