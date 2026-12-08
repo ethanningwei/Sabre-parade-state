@@ -63,30 +63,38 @@ export async function projectionLive(tx: Reader = db): Promise<boolean> {
 /** What the web app says when someone tries to edit the parade state while Sabre owns it. */
 export const LOCKED_TEXT = "The parade state follows Sabre now: update statuses, Extra/RF/SOL and HOTOs in the Mini App.";
 
+/** Reads at once through the pool; in turn on a transaction's one connection, where pg won't overlap queries. */
+async function waves<T extends readonly unknown[]>(tx: Reader, reads: { [K in keyof T]: () => PromiseLike<T[K]> }): Promise<T> {
+  if (tx === db) return (await Promise.all(reads.map((r) => r()))) as unknown as T;
+  const out: unknown[] = [];
+  for (const r of reads) out.push(await r());
+  return out as unknown as T;
+}
+
 /** Everything the plan needs, read in one go. */
 export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
-  // In three waves, each wave's reads at once: what the rest hangs off (the
-  // open projections, the v1 side, shifts, tonight's stay-outs), then the
-  // timeline rows (live, or owned by an open projection), then the closed-by-
-  // hand projections of those rows. Inside a transaction they queue on its one
-  // connection; through the pool they overlap.
+  // In three waves: what the rest hangs off (the open projections, the v1
+  // side, shifts, tonight's stay-outs), then the timeline rows (live, or owned
+  // by an open projection), then the closed-by-hand projections of those rows.
+  // Through the pool a wave's reads overlap (the read-only plan every page
+  // load makes); in the sync's transaction they run in turn (waves()).
   const night = stayoutNight(now);
-  const [open, shiftEvents, weeklyPatterns, overrides, camps, people, absences, duties, stayoutRows] = await Promise.all([
-    tx.select().from(wbProjection).where(isNull(wbProjection.closedAt)),
-    tx
+  const [open, shiftEvents, weeklyPatterns, overrides, camps, people, absences, duties, stayoutRows] = await waves(tx, [
+    () => tx.select().from(wbProjection).where(isNull(wbProjection.closedAt)),
+    () => tx
       .select({ id: wbShiftEvent.id, campId: wbShiftEvent.campId, at: wbShiftEvent.at, on: wbShiftEvent.on })
       .from(wbShiftEvent)
       .leftJoin(wbProjection, eq(wbProjection.shiftEventId, wbShiftEvent.id))
       .where(and(isNull(wbProjection.id), lte(wbShiftEvent.at, now))),
-    tx.select().from(wbShiftPattern).where(eq(wbShiftPattern.kind, "WEEKLY")),
+    () => tx.select().from(wbShiftPattern).where(eq(wbShiftPattern.kind, "WEEKLY")),
     // only a weekly pattern's camp uses them (below)
-    tx
+    () => tx
       .select({ campId: wbShiftOverride.campId, on: wbShiftOverride.on, fromAt: wbShiftOverride.fromAt, untilAt: wbShiftOverride.untilAt })
       .from(wbShiftOverride)
       .where(and(isNull(wbShiftOverride.clearedAt), gt(wbShiftOverride.untilAt, now))),
-    tx.select({ id: camp.id, name: camp.name, post: camp.post, subunitId: camp.subunitId, onShift: camp.onShift }).from(camp),
-    tx.select({ id: person.id, campId: person.campId }).from(person).where(eq(person.active, true)),
-    tx
+    () => tx.select({ id: camp.id, name: camp.name, post: camp.post, subunitId: camp.subunitId, onShift: camp.onShift }).from(camp),
+    () => tx.select({ id: person.id, campId: person.campId }).from(person).where(eq(person.active, true)),
+    () => tx
       .select({
         id: absence.id,
         personId: absence.personId,
@@ -103,7 +111,7 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
       .from(absence)
       .innerJoin(person, eq(person.id, absence.personId))
       .where(and(isNull(absence.closedAt), eq(person.active, true))),
-    tx
+    () => tx
       .select({
         id: duty.id,
         personId: duty.personId,
@@ -117,7 +125,7 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
       .from(duty)
       .where(isNull(duty.closedAt)),
     // stay-out men, only between 2100 and 0600: registered, on the roster, and stay-out tonight
-    night
+    () => night
       ? tx
           .select({ personId: person.id, stayout: wbMember.stayout, stayoutUntil: wbMember.stayoutUntil, tapped: wbStayoutNight.state })
           .from(wbMember)
@@ -133,8 +141,8 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
   const ownedRecords = projections.flatMap((p) => (p.recordId ? [p.recordId] : []));
   const ownedAssignments = projections.flatMap((p) => (p.assignmentId ? [p.assignmentId] : []));
 
-  const [records, assignments] = await Promise.all([
-    tx
+  const [records, assignments] = await waves(tx, [
+    () => tx
       .select({
         id: wbRecord.id,
         personId: wbRecord.personId,
@@ -161,7 +169,7 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
           ownedRecords.length ? inArray(wbRecord.id, ownedRecords) : sql`false`,
         ),
       ),
-    tx
+    () => tx
       .select({
         id: wbAssignment.id,
         personId: wbAssignment.personId,
