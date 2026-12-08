@@ -261,8 +261,8 @@ export function CampRoster({
       )}
 
       {selecting && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3">
-          <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border bg-popover p-2 shadow-lg">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3 transition-[translate,opacity] duration-200 ease-out starting:translate-y-full starting:opacity-0 motion-reduce:starting:translate-y-0">
+          <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-transparent bg-popover p-2 shadow-float">
             <span className="px-2 text-sm font-medium">{selected.size} selected</span>
             <Button
               variant="outline"

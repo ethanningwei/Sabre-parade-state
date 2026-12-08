@@ -15,7 +15,7 @@ export function StrengthBar({ strength, className }: { strength: Strength; class
   return (
     <div className={cn("flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted", className)} aria-hidden>
       {shown.map((k) => (
-        <div key={k} className={cn("h-full transition-[flex-grow] duration-500", PART_BG[k])} style={{ flexGrow: strength.parts[k] }} />
+        <div key={k} className={cn("h-full", PART_BG[k])} style={{ flexGrow: strength.parts[k] }} />
       ))}
     </div>
   );
