@@ -421,3 +421,37 @@ describe("Admin › People › Remove and whereabouts (FEATURE_WHEREABOUTS)", ()
     }
   });
 });
+
+describe("Structure reorders (Admin › Structure)", () => {
+  it("moving a platoon or a camp writes its audit row, and moving back restores the order", async (ctx) => {
+    if (!reachable) ctx.skip();
+    const { moveSubunit, moveCamp } = await import("@/lib/actions/admin");
+    const subOrder = async () => (await db.select({ id: subunit.id }).from(subunit).orderBy(asc(subunit.sortOrder))).map((r) => r.id);
+    const campOrder = async () => (await db.select({ id: camp.id }).from(camp).where(eq(camp.subunitId, ids.pl5)).orderBy(asc(camp.sortOrder))).map((r) => r.id);
+    const subs = await subOrder();
+    const camps = await campOrder();
+    const pl5At = subs.indexOf(ids.pl5);
+    const dir = pl5At + 1 < subs.length ? 1 : -1;
+    const campDir = camps.length > 1 ? (camps.indexOf(camps[0]) + 1 < camps.length ? 1 : -1) : 0;
+
+    expect(await moveSubunit(ids.pl5, dir)).toEqual({ ok: true, data: undefined });
+    expect((await subOrder()).indexOf(ids.pl5)).toBe(pl5At + dir);
+    expect(await moveSubunit(ids.pl5, -dir as -1 | 1)).toEqual({ ok: true, data: undefined });
+    expect(await subOrder()).toEqual(subs);
+
+    if (campDir) {
+      expect(await moveCamp(camps[0], campDir as -1 | 1)).toEqual({ ok: true, data: undefined });
+      expect((await campOrder())[1]).toBe(camps[0]);
+      expect(await moveCamp(camps[0], -campDir as -1 | 1)).toEqual({ ok: true, data: undefined });
+      expect(await campOrder()).toEqual(camps);
+    }
+
+    const rows = await db.select().from(auditLog).where(and(eq(auditLog.userId, ADMIN), inArray(auditLog.action, ["move-subunit", "move-camp"]))).orderBy(asc(auditLog.at));
+    expect(rows.map((r) => [r.action, r.entityId])).toEqual([
+      ["move-subunit", ids.pl5],
+      ["move-subunit", ids.pl5],
+      ...(campDir ? [["move-camp", camps[0]], ["move-camp", camps[0]]] : []),
+    ]);
+    expect(rows[0]).toMatchObject({ entity: "subunit", before: { position: pl5At }, after: { position: pl5At + dir } });
+  });
+});

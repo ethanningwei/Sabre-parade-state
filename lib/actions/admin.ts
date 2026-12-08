@@ -119,7 +119,7 @@ export async function deleteSubunit(subunitId: string) {
 /** Swap with the neighbour above (-1) or below (+1). */
 export async function moveSubunit(subunitId: string, direction: -1 | 1) {
   return run(async () => {
-    await actionAdmin();
+    const viewer = await actionAdmin();
     const coyRow = await getCoy();
     const rows = await db.select().from(subunit).where(eq(subunit.coyId, coyRow.id)).orderBy(asc(subunit.sortOrder));
     const i = rows.findIndex((r) => r.id === subunitId);
@@ -128,6 +128,7 @@ export async function moveSubunit(subunitId: string, direction: -1 | 1) {
     [rows[i], rows[j]] = [rows[j], rows[i]];
     await db.transaction(async (tx) => {
       for (const [k, r] of rows.entries()) await tx.update(subunit).set({ sortOrder: k }).where(eq(subunit.id, r.id));
+      await audit(tx, viewer, "move-subunit", "subunit", subunitId, { position: i }, { position: j });
     });
     return undefined;
   });
@@ -201,7 +202,7 @@ export async function updateCamp(raw: { campId: string; name: string; subunitId:
 
 export async function moveCamp(campId: string, direction: -1 | 1) {
   return run(async () => {
-    await actionAdmin();
+    const viewer = await actionAdmin();
     const [c] = await db.select().from(camp).where(eq(camp.id, id.parse(campId)));
     if (!c) return undefined;
     const rows = await db.select().from(camp).where(eq(camp.subunitId, c.subunitId)).orderBy(asc(camp.sortOrder));
@@ -212,6 +213,7 @@ export async function moveCamp(campId: string, direction: -1 | 1) {
     await db.transaction(async (tx) => {
       await tx.update(camp).set({ sortOrder: rows[j].sortOrder }).where(eq(camp.id, rows[i].id));
       await tx.update(camp).set({ sortOrder: rows[i].sortOrder }).where(eq(camp.id, rows[j].id));
+      await audit(tx, viewer, "move-camp", "camp", campId, { sortOrder: rows[i].sortOrder }, { sortOrder: rows[j].sortOrder });
     });
     return undefined;
   });

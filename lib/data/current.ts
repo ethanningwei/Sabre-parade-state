@@ -1,21 +1,31 @@
 import "server-only";
 import { cache } from "react";
 import { projectionLive, syncQuietly } from "@/lib/wb/projection";
-import { paradeView } from "@/lib/wb/rot-parade";
-import { getCoy, loadSnapshot } from "./snapshot";
+import { paradeView, type ParadeView } from "@/lib/wb/rot-parade";
+import { getCoy, loadSnapshot, type CoyRow } from "./snapshot";
 
-// Per-request memo: the layout and the page render in parallel and both need
-// these, so each is read from the database once per request.
-export const currentCoy = cache(getCoy);
-// With FEATURE_PROJECTION on, the whereabouts timeline is synced into the
-// absences and duties first (a no-op when it's off: no queries at all). In
-// ROT (FEATURE_WHEREABOUTS), the snapshot is ROT's: platoons and sections,
-// the Vigilance camps left out (lib/wb/rot-parade.ts; v1 exactly when off).
-export const currentParade = cache(async () => {
+// The parade state as a request reads it. With FEATURE_PROJECTION on, the
+// whereabouts timeline is synced into the absences and duties first (a no-op
+// when it's off: no queries at all). In ROT (FEATURE_WHEREABOUTS), the view
+// is ROT's: platoons and sections, the Vigilance camps left out
+// (lib/wb/rot-parade.ts; v1 exactly when off).
+
+/** Fresh, for a server action: synced, then the coy's snapshot in its phase's view. */
+export async function loadParade(coyRow: CoyRow): Promise<ParadeView> {
   await syncQuietly();
-  const coyRow = await currentCoy();
   return paradeView(coyRow.id, await loadSnapshot(coyRow));
+}
+
+// Per-request memos, for pages only (a server action reads fresh: loadParade):
+// the layout and the page render in parallel and both need these, so each is
+// read from the database once per request.
+export const currentCoy = cache(getCoy);
+/** v1's snapshot as stored (every camp, Vigilance's shape), synced once per request: the parade state and the Mini App's forecast share it. */
+export const syncedSnapshot = cache(async () => {
+  await syncQuietly();
+  return loadSnapshot(await currentCoy());
 });
+export const currentParade = cache(async () => paradeView((await currentCoy()).id, await syncedSnapshot()));
 export const currentSnapshot = cache(async () => (await currentParade()).snapshot);
 // Projection on: Sabre owns the parade state, so the web app shows it read-only
 // (statuses, shifts, Extra/RF/SOL; the actions refuse too).
