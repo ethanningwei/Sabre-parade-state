@@ -1,12 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
-import { actionMember } from "@/lib/wb/auth";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import { submitClaim } from "@/lib/wb/claims";
 import { MAX_PLACE, MAX_REASON, VEHICLE_TYPES } from "@/lib/wb/domain/claims";
-import { miniApp, zDate } from "@/lib/wb/input";
+import { zDate } from "@/lib/wb/input";
 import { claimSheet, claimSheetUrl } from "@/lib/wb/sheets";
 
 // The Mini App's transport claim (Phase 7, FEATURE_CLAIMS). Rules are in
@@ -31,11 +30,8 @@ const claimInput = z.object({
 export async function sendClaim(input: z.input<typeof claimInput>) {
   requireFeature();
   requireFeature("CLAIMS");
-  return run(async () => {
-    const by = miniApp(await actionMember());
-    const a = claimInput.parse(input);
-    const res = await submitClaim(claimSheet(), by, a);
-    if (!res.ok) throw new UserError(res.error);
-    return { days: res.value.rows.map((r) => r.tripDate), sheet: res.value.sheet, url: claimSheetUrl() };
+  return memberAction(async ({ by }) => {
+    const res = unwrap(await submitClaim(claimSheet(), by, claimInput.parse(input)));
+    return { days: res.rows.map((r) => r.tripDate), sheet: res.sheet, url: claimSheetUrl() };
   });
 }
