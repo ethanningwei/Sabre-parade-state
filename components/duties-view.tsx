@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { endDuty, saveDuty } from "@/lib/actions/duties";
 import { ddmmyy } from "@/lib/parade/time";
 import { DUTY_TYPES, type DutyType, type SnapshotDuty } from "@/lib/parade/types";
@@ -87,7 +87,7 @@ export function DutiesView({
     return (
       <li key={d.id}>
         <button
-          className="flex w-full items-center gap-3 px-3 py-3 text-left disabled:cursor-default"
+          className="press-row flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left disabled:cursor-default disabled:active:bg-transparent"
           onClick={() => setEditing(d)}
           disabled={!editable}
         >
@@ -127,7 +127,7 @@ export function DutiesView({
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Extra / RF / SOL</h1>
+          <h1 className="text-title font-semibold tracking-tight">Extra / RF / SOL</h1>
           <p className="text-sm text-muted-foreground">Added to the present strength of the camp they serve at</p>
         </div>
         {canAdd && (
@@ -145,7 +145,7 @@ export function DutiesView({
 
       {counted.map(({ camp, list }) => (
         <section key={camp.id} className="flex flex-col gap-2">
-          <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">
+          <h2 className="section-label px-1">
             {camp.subunit} › {camp.name}
           </h2>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">{list.map((d) => row(d, homeName(d)))}</ul>
@@ -154,20 +154,19 @@ export function DutiesView({
 
       {notCounted.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Not counted right now</h2>
+          <h2 className="section-label px-1">Not counted right now</h2>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border border-dashed bg-card/50">
             {notCounted.map((d) => row(d, whyNot(d)))}
           </ul>
         </section>
       )}
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
-          <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted" />
-          <SheetHeader className="pb-2">
-            <SheetTitle className="text-lg">{editing === "new" ? "Add Extra / RF / SOL" : "Edit"}</SheetTitle>
-            <SheetDescription>{editing && editing !== "new" ? `${editing.rank} ${editing.name}` : "Who is serving, and where"}</SheetDescription>
-          </SheetHeader>
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent>
+          <DrawerHeader className="pb-2">
+            <DrawerTitle className="text-lg">{editing === "new" ? "Add Extra / RF / SOL" : "Edit"}</DrawerTitle>
+            <DrawerDescription>{editing && editing !== "new" ? `${editing.rank} ${editing.name}` : "Who is serving, and where"}</DrawerDescription>
+          </DrawerHeader>
           {editing !== null && (
             <DutyForm
               key={editing === "new" ? "new" : editing.id}
@@ -178,8 +177,8 @@ export function DutiesView({
               onDone={() => setEditing(null)}
             />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -269,7 +268,7 @@ function DutyForm({
               type="button"
               onClick={() => setType(t)}
               className={cn(
-                "h-12 rounded-xl border text-sm font-semibold transition-colors",
+                "press h-12 rounded-xl border text-sm font-semibold",
                 type === t ? "border-duty bg-duty text-background" : "bg-background hover:bg-muted",
               )}
             >
@@ -307,7 +306,7 @@ function DutyForm({
                   <li key={p.id}>
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                      className="press-row flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
                       onClick={() => {
                         setPersonId(p.id);
                         setSearch("");
@@ -324,7 +323,7 @@ function DutyForm({
               </ul>
             )}
             {!isSol && (
-              <button type="button" className="w-fit text-xs text-primary" onClick={() => setOutsider(true)}>
+              <button type="button" className="-my-2 inline-flex min-h-11 w-fit items-center text-sm text-primary active:opacity-70" onClick={() => setOutsider(true)}>
                 Not on our roster (another coy)?
               </button>
             )}
@@ -340,7 +339,7 @@ function DutyForm({
               <Input value={name} onChange={(e) => setName(e.target.value.toUpperCase())} className="h-11" placeholder="TAN AH KOW" />
             </Field>
           </div>
-          <button type="button" className="w-fit text-xs text-primary" onClick={() => setOutsider(false)}>
+          <button type="button" className="-my-2 inline-flex min-h-11 w-fit items-center text-sm text-primary active:opacity-70" onClick={() => setOutsider(false)}>
             Pick from our roster instead
           </button>
         </div>
@@ -358,7 +357,7 @@ function DutyForm({
         ) : null
       ) : (
         <Field label="Serving at">
-          <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-lg border bg-background px-3">
+          <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-xl border bg-background px-3">
             <option value="">Choose a camp…</option>
             {campChoices.map((c) => (
               <option key={c.id} value={c.id}>
@@ -393,12 +392,12 @@ function DutyForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button size="lg" className="h-12 text-base" onClick={save} disabled={pending || !ready}>
+        <Button size="lg" onClick={save} disabled={pending || !ready}>
           {pending && <Loader2 className="animate-spin" />}
           Save
         </Button>
         {duty && (
-          <Button size="lg" variant="destructive" className="h-12" onClick={end} disabled={pending}>
+          <Button size="lg" variant="destructive" onClick={end} disabled={pending}>
             Finished serving: remove
           </Button>
         )}

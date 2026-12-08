@@ -28,7 +28,7 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{state.subunit.name}</h1>
+          <h1 className="text-title font-semibold tracking-tight">{state.subunit.name}</h1>
           <p className="text-sm text-muted-foreground">{state.camps.some((c) => canEdit(c.camp.id)) ? `Tap a ${phase === "ROT" ? "section" : "camp"} to update attendance` : "View only"}</p>
         </div>
         <p className="font-mono text-2xl font-semibold tabular-nums">
@@ -43,7 +43,7 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
           const duties = c.duties.EXTRA.length + c.duties.RF.length + c.duties.SOL.length;
           const issues = issuesByCamp.get(c.camp.id) ?? 0;
           return (
-            <Card key={c.camp.id} className="gap-3 px-4">
+            <Card key={c.camp.id} className="gap-3 px-4 transition-colors duration-150 has-[a:active]:bg-muted">
               <div className="flex items-center gap-3">
                 <Link href={`/c/${c.camp.id}`} className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="truncate text-base font-medium">{c.camp.name}</span>

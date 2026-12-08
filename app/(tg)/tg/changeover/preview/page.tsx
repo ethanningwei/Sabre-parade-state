@@ -16,7 +16,7 @@ export default async function PreviewPage() {
     <div className="flex flex-col gap-4">
       <Header title="ROT parade state" hint="What it would print right now, from the draft. Nothing is sent. The format is provisional until a real ROT parade state arrives." />
       {p.unplaced > 0 && (
-        <p className="flex gap-2 rounded-xl bg-amber-500/12 px-3 py-2.5 text-sm text-amber-700 dark:text-amber-300">
+        <p className="flex gap-2 rounded-xl bg-warning/12 px-3 py-2.5 text-sm text-warning-foreground">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {p.unplaced} {p.unplaced === 1 ? "man has" : "men have"} no section yet and {p.unplaced === 1 ? "isn't" : "aren't"} counted below.
         </p>

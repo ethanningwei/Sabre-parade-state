@@ -26,11 +26,11 @@ export default async function HistoryItemPage({ params }: PageProps<"/history/[i
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/history" className="-ml-1 inline-flex w-fit items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/history" className="-my-1.5 -ml-1 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground active:text-foreground">
         <ChevronLeft className="size-4" /> History
       </Link>
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-title font-semibold tracking-tight">
           CAA {ddmmyy(row.ps.caaDate)} {row.ps.caaTime}H
         </h1>
         <p className="text-sm text-muted-foreground">

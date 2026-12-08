@@ -14,14 +14,14 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">Admin</h1>
+        <h1 className="text-title font-semibold tracking-tight">Admin</h1>
       </div>
       <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
         {items.map(({ href, icon: Icon, title, desc, badge }) => (
           <li key={href}>
-            <Link href={href} className="flex items-center gap-3 px-4 py-4 hover:bg-muted/50">
-              <div className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="size-5" />
+            <Link href={href} className="press-row flex min-h-14 items-center gap-3 px-4 py-4 hover:bg-muted/50">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary [&_svg]:size-[18px]">
+                <Icon />
               </div>
               <div className="flex-1">
                 <p className="font-medium">{title}</p>

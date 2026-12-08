@@ -64,7 +64,7 @@ export function InboxZero({ decided }: { decided: readonly RecordView[] }) {
                 </span>{" "}
                 <span className="text-muted-foreground">· {KIND_LABEL[r.kind]}</span>
               </span>
-              <span className={cn("text-xs font-semibold", r.state === "REJECTED" ? "text-destructive" : "text-emerald-700 dark:text-emerald-400")}>
+              <span className={cn("text-xs font-semibold", r.state === "REJECTED" ? "text-destructive" : "text-success-foreground")}>
                 {r.state === "REJECTED" ? "Rejected" : "Approved"}
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" aria-hidden />

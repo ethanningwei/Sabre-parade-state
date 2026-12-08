@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { removePerson, savePerson } from "@/lib/actions/admin";
 
 interface Camp {
@@ -50,7 +50,7 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
         <select
           value={campFilter}
           onChange={(e) => setCampFilter(e.target.value)}
-          className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3"
+          className="h-11 min-w-0 flex-1 rounded-xl border bg-card px-3"
         >
           <option value="all">All camps</option>
           {camps.map((c) => (
@@ -59,18 +59,18 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
             </option>
           ))}
         </select>
-        <Button onClick={() => setEditing("new")} className="h-10">
+        <Button onClick={() => setEditing("new")} className="h-11">
           <Plus /> Add
         </Button>
       </div>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 bg-card pl-9 dark:bg-card" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-11 bg-card pl-9 dark:bg-card" />
       </div>
       <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
         {visible.map((p) => (
           <li key={p.id}>
-            <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => setEditing(p)}>
+            <button className="press-row flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50" onClick={() => setEditing(p)}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">
                   <span className="text-muted-foreground">{p.rank || "—"}</span> {p.name}
@@ -86,8 +86,8 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
         {visible.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Nobody found.</li>}
       </ul>
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent>
           {editing !== null && (
             <PersonForm
               key={editing === "new" ? "new" : editing.id}
@@ -97,8 +97,8 @@ export function PeopleEditor({ camps, people }: { camps: Camp[]; people: Person[
               onDone={() => setEditing(null)}
             />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -123,9 +123,9 @@ function PersonForm({
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <SheetHeader className="px-0">
-        <SheetTitle className="text-lg">{person ? "Edit person" : "Add person"}</SheetTitle>
-      </SheetHeader>
+      <DrawerHeader className="px-0">
+        <DrawerTitle className="text-lg">{person ? "Edit person" : "Add person"}</DrawerTitle>
+      </DrawerHeader>
       <div className="grid grid-cols-[6rem_1fr] gap-3">
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">Rank</Label>
@@ -142,7 +142,7 @@ function PersonForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">Camp</Label>
-        <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-lg border bg-background px-3">
+        <select value={campId} onChange={(e) => setCampId(e.target.value)} className="h-11 min-w-0 rounded-xl border bg-background px-3">
           {camps.map((c) => (
             <option key={c.id} value={c.id}>
               {c.subunit} › {c.name}
@@ -152,7 +152,6 @@ function PersonForm({
       </div>
       <Button
         size="lg"
-        className="h-12"
         disabled={pending || !rank.trim() || !name.trim() || !campId}
         onClick={() =>
           startTransition(async () => {
@@ -168,7 +167,7 @@ function PersonForm({
         Save
       </Button>
       {person && (
-        <Button variant="destructive" disabled={pending} onClick={() => setConfirmRemove(true)}>
+        <Button size="lg" variant="destructive" disabled={pending} onClick={() => setConfirmRemove(true)}>
           <UserMinus /> Remove from roster
         </Button>
       )}

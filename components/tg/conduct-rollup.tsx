@@ -72,7 +72,7 @@ export function ConductRollup({
           const body = (
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium">{c.campName}</span>
-              <span className={`text-xs ${c.sent ? "text-muted-foreground" : c.noGc ? "text-destructive" : "text-amber-700 dark:text-amber-400"}`}>
+              <span className={`text-xs ${c.sent ? "text-muted-foreground" : c.noGc ? "text-destructive" : "text-warning-foreground"}`}>
                 {c.sent ? `Sent ${c.sent}` : c.noGc ? "Waiting · no GC on Sabre to ask" : cooling ? "Waiting · nudged" : "Waiting"}
               </span>
             </span>

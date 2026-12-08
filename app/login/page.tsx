@@ -15,7 +15,7 @@ export default async function LoginPage() {
       <div className="flex flex-col items-center gap-3 text-center">
         <Logo className="size-14" />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sabre</h1>
+          <h1 className="text-title font-semibold tracking-tight">Sabre</h1>
           <p className="text-sm text-muted-foreground">Parade state · 8SIR</p>
         </div>
       </div>
@@ -32,7 +32,7 @@ function TelegramOnly({ bot }: { bot: string }) {
         Sabre opens from Telegram. Open <span className="font-medium">@{bot}</span>, then tap{" "}
         <span className="font-medium">Parade state</span>.
       </p>
-      <a href={miniAppLink(bot)} className={buttonVariants({ size: "lg", className: "h-12 text-base" })}>
+      <a href={miniAppLink(bot)} className={buttonVariants({ size: "lg" })}>
         Open @{bot}
       </a>
       <p className="text-xs text-muted-foreground">Not registered yet? Open the bot and tap Start.</p>

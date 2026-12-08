@@ -19,7 +19,7 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-page/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-page pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex h-16 max-w-2xl items-stretch justify-around px-2">
         {items.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
@@ -27,6 +27,7 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
             <li key={href} className="flex-1">
               <Link
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",

@@ -14,7 +14,7 @@ export function Legend() {
         <span className={`${chip} bg-destructive/25`} aria-hidden /> Below minimum
       </span>
       <span>
-        <span className={`${chip} tg-stripes border border-amber-500/50`} aria-hidden /> Short if pending approved
+        <span className={`${chip} tg-stripes border border-warning/50`} aria-hidden /> Short if pending approved
       </span>
       <span>
         <span className={`${chip} bg-muted`} aria-hidden /> Off shift

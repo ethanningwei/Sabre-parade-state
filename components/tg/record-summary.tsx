@@ -11,9 +11,9 @@ import { enter } from "./ui";
 
 // Each state has a colour and an icon, so it never rests on colour alone.
 const CHIP: Record<WbRecordState, { cls: string; Icon: LucideIcon }> = {
-  PENDING: { cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400", Icon: Clock },
-  APPROVED: { cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400", Icon: Check },
-  RECORDED: { cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400", Icon: Check },
+  PENDING: { cls: "bg-warning/15 text-warning-foreground", Icon: Clock },
+  APPROVED: { cls: "bg-success/15 text-success-foreground", Icon: Check },
+  RECORDED: { cls: "bg-success/15 text-success-foreground", Icon: Check },
   REJECTED: { cls: "bg-destructive/10 text-destructive", Icon: X },
   CANCELLED: { cls: "bg-muted text-muted-foreground", Icon: Ban },
   WITHDRAWN: { cls: "bg-muted text-muted-foreground", Icon: Undo2 },
@@ -32,7 +32,7 @@ export function StateChip({ state }: { state: WbRecordState }) {
 /** "ONENS upload owed": something still to do, so it stands out. */
 function OnensOwed({ children = "ONENS upload owed" }: { children?: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+    <span className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning-foreground">
       <CloudUpload className="size-3" aria-hidden />
       {children}
     </span>

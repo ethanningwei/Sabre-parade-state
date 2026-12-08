@@ -171,7 +171,7 @@ export function BigButton({
 export function Header({ title, hint }: { title: string; hint?: React.ReactNode }) {
   return (
     <header className="flex flex-col gap-1 px-1">
-      <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-balance">{title}</h1>
+      <h1 className="text-title font-semibold tracking-tight text-balance">{title}</h1>
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </header>
   );
@@ -225,9 +225,9 @@ export function Step({ n, title, hint, children }: { n: number; title: string; h
 export function ClashStep({ lines, onCarryOn, onChange }: { lines: string[]; onCarryOn: () => void; onChange: () => void }) {
   return (
     <section className="tg-reveal flex flex-col gap-3">
-      <div className="flex flex-col gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+      <div className="flex flex-col gap-2 rounded-2xl border border-warning/40 bg-warning/10 p-4">
         <p className="flex items-center gap-2 font-medium">
-          <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden /> You already have something on those days
+          <AlertTriangle className="size-4 shrink-0 text-warning-foreground" aria-hidden /> You already have something on those days
         </p>
         <ul className="list-disc pl-5 text-sm">
           {lines.map((l) => (
@@ -267,7 +267,7 @@ export function DoneScreen({
   return (
     <section className="tg-enter flex flex-col items-center gap-3 pt-8 pb-2 text-center" aria-live="polite">
       <span
-        className={`tg-pop flex size-16 items-center justify-center rounded-full ${tone === "ok" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}
+        className={`tg-pop flex size-16 items-center justify-center rounded-full ${tone === "ok" ? "bg-success/15 text-success-foreground" : "bg-warning/15 text-warning-foreground"}`}
         aria-hidden
       >
         {tone === "ok" ? <Check className="size-8" strokeWidth={2.5} /> : <AlertTriangle className="size-7" />}

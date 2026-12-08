@@ -113,7 +113,7 @@ export function CampRoster({
     <>
       <div className="flex items-end justify-between px-1">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{camp.name}</h1>
+          <h1 className="text-title font-semibold tracking-tight">{camp.name}</h1>
           <p className="text-sm text-muted-foreground">
             {absentCount} absent · {total} total{!canEdit && " · view only"}
           </p>
@@ -136,7 +136,7 @@ export function CampRoster({
         </div>
       )}
 
-      <div className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-page/90 px-4 py-2 backdrop-blur-md">
+      <div className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-page px-4 py-2">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -144,14 +144,14 @@ export function CampRoster({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name or rank"
-              className="h-10 bg-card pl-9 dark:bg-card"
+              className="h-11 bg-card pl-9 dark:bg-card"
               inputMode="search"
             />
           </div>
           {editable && (
             <Button
               variant={selecting ? "secondary" : "outline"}
-              className="h-10 shrink-0"
+              className="h-11 shrink-0"
               onClick={() => {
                 setSelecting((s) => !s);
                 setSelected(new Set());
@@ -175,7 +175,7 @@ export function CampRoster({
               key={key}
               onClick={() => setFilter(key)}
               className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                "press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium",
                 filter === key ? "border-primary bg-primary text-primary-foreground" : "border-transparent bg-card text-foreground",
                 key === "issues" && issueCount > 0 && filter !== key && "bg-issue/10 text-issue",
               )}
@@ -193,7 +193,7 @@ export function CampRoster({
           const personIssues = issuesByPerson.get(p.id) ?? [];
           const overdue = personIssues.some((i) => i.code === "overdue-absence");
           return (
-            <li key={p.id} className={cn("flex items-center gap-3 px-3 py-3", !camp.onShift && "opacity-60")}>
+            <li key={p.id} className={cn("flex items-center gap-3 px-4 py-3", (editable || selecting) && "press-row", !camp.onShift && "opacity-60")}>
               {selecting && (
                 <Checkbox
                   checked={selected.has(p.id)}
@@ -237,14 +237,14 @@ export function CampRoster({
       {duties.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Serving here (Extra/RF/SOL)</h2>
-            <Link href="/duties" className="text-xs text-primary">
+            <h2 className="section-label">Serving here (Extra/RF/SOL)</h2>
+            <Link href="/duties" className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-primary active:opacity-70">
               Manage
             </Link>
           </div>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
             {duties.map((d) => (
-              <li key={d.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
+              <li key={d.id} className="flex min-h-12 items-center justify-between px-4 py-2.5 text-sm">
                 <span>
                   <span className="text-muted-foreground">{d.rank}</span> {d.name}
                 </span>
@@ -261,8 +261,8 @@ export function CampRoster({
       )}
 
       {selecting && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3">
-          <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border bg-popover p-2 shadow-lg">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3 transition-[translate,opacity] duration-200 ease-out starting:translate-y-full starting:opacity-0 motion-reduce:starting:translate-y-0">
+          <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-transparent bg-popover p-2 shadow-float">
             <span className="px-2 text-sm font-medium">{selected.size} selected</span>
             <Button
               variant="outline"

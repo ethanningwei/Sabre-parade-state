@@ -12,7 +12,6 @@ import { ABSENCE_TYPES, computeCoy, currentCaa, ddmmyy, validate, type CampState
 import { formatSgt } from "@/lib/format";
 import { addStrengths, strengthOf } from "@/lib/status";
 import { cn } from "@/lib/utils";
-import { CountUp } from "@/components/count-up";
 
 /** "1 OL · 1 MC", or "All in": ROT's line per section (mockup 11). */
 function absenceSummary(camps: CampState[]): string {
@@ -47,13 +46,13 @@ export default async function OverviewPage() {
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Present strength</p>
+          <p className="section-label">Present strength</p>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary tabular-nums">
             CAA {ddmmyy(caa.date)} {caa.time}H{phase === "ROT" ? " · ROT" : ""}
           </span>
         </div>
         <StrengthDial strength={coyStrength} present={state.present} />
-        <Link href="/parade" className="-mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3 text-sm transition-colors hover:bg-muted/50">
+        <Link href="/parade" className="press-row -mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3 text-sm hover:bg-muted/50">
           <span
             className={cn(
               "flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
@@ -87,13 +86,13 @@ export default async function OverviewPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">{phase === "ROT" ? "Platoons and sections" : "Subunits"}</h2>
+        <h2 className="section-label px-1">{phase === "ROT" ? "Platoons and sections" : "Subunits"}</h2>
         {state.subunits.map((s) => {
           // ROT (mockup 11): each platoon lists its sections, with their SC and who's away
           if (phase === "ROT") {
             const subIssues = issuesBySubunit.get(s.subunit.name) ?? 0;
             return (
-              <Card key={s.subunit.id} className="gap-3 px-4">
+              <Card key={s.subunit.id} className="gap-3 px-4 transition-colors duration-150 has-[>a:active]:bg-muted">
                 <Link href={`/s/${s.subunit.id}`} className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex flex-col">
@@ -101,7 +100,7 @@ export default async function OverviewPage() {
                       {s.subunit.isHq && <span className="text-xs text-muted-foreground">{absenceSummary(s.camps)}</span>}
                     </span>
                     <span className="font-mono text-lg font-semibold tabular-nums">
-                      <CountUp value={s.present} />
+                      {s.present}
                       <span className="text-sm text-muted-foreground">/{s.total}</span>
                     </span>
                   </div>
@@ -116,7 +115,7 @@ export default async function OverviewPage() {
                   <ul className="-mx-4 divide-y border-t">
                     {s.camps.map((c) => (
                       <li key={c.camp.id}>
-                        <Link href={`/c/${c.camp.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/50">
+                        <Link href={`/c/${c.camp.id}`} className="press-row flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-muted/50">
                           <span className="flex min-w-0 flex-1 flex-col">
                             <span className="text-sm font-medium">
                               {c.camp.name}
@@ -144,7 +143,7 @@ export default async function OverviewPage() {
           const subIssues = issuesBySubunit.get(s.subunit.name) ?? 0;
           const mine = viewer.role === "guardcomm" && viewer.subunitId === s.subunit.id;
           return (
-            <Link key={s.subunit.id} href={`/s/${s.subunit.id}`}>
+            <Link key={s.subunit.id} href={`/s/${s.subunit.id}`} className="press rounded-2xl">
               <Card className="gap-3 px-4 transition-colors hover:bg-muted/50">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -152,7 +151,7 @@ export default async function OverviewPage() {
                     {mine && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">Yours</span>}
                   </div>
                   <span className="font-mono text-lg font-semibold tabular-nums">
-                    <CountUp value={s.present} />
+                    {s.present}
                     <span className="text-sm text-muted-foreground">/{s.total}</span>
                   </span>
                 </div>

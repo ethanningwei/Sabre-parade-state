@@ -32,7 +32,7 @@ export default async function HistoryPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">History</h1>
+        <h1 className="text-title font-semibold tracking-tight">History</h1>
         <p className="text-sm text-muted-foreground">Every parade state generated, newest first</p>
       </div>
       {rows.length === 0 && (
@@ -42,13 +42,13 @@ export default async function HistoryPage() {
       )}
       {[...byDay].map(([day, list]) => (
         <section key={day} className="flex flex-col gap-2">
-          <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">{ddmmyy(day)}</h2>
+          <h2 className="section-label px-1">{ddmmyy(day)}</h2>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
             {list.map((r) => {
               const strength = /^Total Strength: (.+)$/m.exec(r.text)?.[1];
               return (
                 <li key={r.id}>
-                  <Link href={`/history/${r.id}`} className="flex items-center gap-3 px-3 py-3 hover:bg-muted/50">
+                  <Link href={`/history/${r.id}`} className="press-row flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">
                         CAA {r.caaTime}H{" "}

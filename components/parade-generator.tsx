@@ -106,7 +106,7 @@ export function ParadeGenerator({
   return (
     <div className="flex flex-col gap-5">
       <div className="px-1">
-        <h1 className="text-xl font-semibold tracking-tight">Parade State</h1>
+        <h1 className="text-title font-semibold tracking-tight">Parade State</h1>
         <p className="text-sm text-muted-foreground">Checks everything first. Only a clean state can be generated.</p>
       </div>
 
@@ -121,7 +121,7 @@ export function ParadeGenerator({
         </div>
       </div>
 
-      <Button size="lg" className="h-12 text-base" onClick={generate} disabled={generating || !date || !time}>
+      <Button size="lg" onClick={generate} disabled={generating || !date || !time}>
         {generating ? <Loader2 className="animate-spin" /> : result ? <RefreshCw /> : null}
         {result ? "Regenerate" : "Generate parade state"}
       </Button>
@@ -139,13 +139,13 @@ export function ParadeGenerator({
           </div>
           {groups.map((g) => (
             <div key={g.scope} className="flex flex-col gap-1">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.scope}</p>
+              <p className="section-label px-1">{g.scope}</p>
               <ul className="flex flex-col divide-y overflow-hidden rounded-xl bg-card">
                 {g.items.map((i, n) => (
                   <li key={n}>
                     <Link
                       href={fixHref(i.target)}
-                      className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted"
+                      className="press-row flex min-h-12 items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted"
                     >
                       <span className="flex-1">{i.message}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

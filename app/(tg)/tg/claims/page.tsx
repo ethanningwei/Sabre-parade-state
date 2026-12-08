@@ -21,8 +21,8 @@ import { claimSheet, claimSheetUrl } from "@/lib/wb/sheets";
 const READ_MS = 4000;
 
 const STATE: Record<WbClaimState, { label: string; cls: string }> = {
-  PENDING: { label: "With the OC", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  APPROVED: { label: "Approved", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  PENDING: { label: "With the OC", cls: "bg-warning/15 text-warning-foreground" },
+  APPROVED: { label: "Approved", cls: "bg-success/15 text-success-foreground" },
   REJECTED: { label: "Rejected", cls: "bg-destructive/10 text-destructive" },
   REMOVED: { label: "Removed", cls: "bg-muted text-muted-foreground" },
 };
@@ -42,7 +42,7 @@ function ClaimRow({ c }: { c: ClaimView }) {
       </p>
       <p className="text-xs text-muted-foreground">{c.reason}</p>
       {c.remarks && <p className="text-sm">OC: {c.remarks}</p>}
-      {c.state === "PENDING" && !c.exportedAt && <p className="text-xs text-amber-700 dark:text-amber-300">Not on the OC&apos;s sheet yet. Sabre tries again this evening.</p>}
+      {c.state === "PENDING" && !c.exportedAt && <p className="text-xs text-warning-foreground">Not on the OC&apos;s sheet yet. Sabre tries again this evening.</p>}
     </div>
   );
 }

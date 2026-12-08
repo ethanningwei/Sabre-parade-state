@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { setStatus } from "@/lib/actions/attendance";
 import { ABSENCE_TYPES, DATED_ABSENCE_TYPES, type AbsenceType, type SnapshotPerson } from "@/lib/parade/types";
 import { STATUS_HINT, STATUS_LABEL } from "@/lib/status";
@@ -40,11 +40,10 @@ export function StatusSheet({
 }) {
   const single = people.length === 1 ? people[0] : null;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-2xl">
-        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted" />
-        <SheetHeader className="pb-2">
-          <SheetTitle className="text-lg">
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="pb-2">
+          <DrawerTitle className="text-lg">
             {single ? (
               <>
                 <span className="text-muted-foreground">{single.rank}</span> {single.name}
@@ -52,10 +51,10 @@ export function StatusSheet({
             ) : (
               `${people.length} people`
             )}
-          </SheetTitle>
-          <SheetDescription>
+          </DrawerTitle>
+          <DrawerDescription>
             {single ? "Update attendance" : people.map((p) => `${p.rank} ${p.name}`).join(", ")}
-          </SheetDescription>
+          </DrawerDescription>
           {single && sabreHistory && (
             // a full load: the Mini App has its own layout
             <a href={`/tg/people/${single.id}`} className="-ml-0.5 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm font-medium text-primary active:opacity-70">
@@ -63,7 +62,7 @@ export function StatusSheet({
               <ChevronRight className="size-4" />
             </a>
           )}
-        </SheetHeader>
+        </DrawerHeader>
         {people.length > 0 && (
           <StatusForm
             key={people.map((p) => p.id).join()}
@@ -74,8 +73,8 @@ export function StatusSheet({
             onSaved={onSaved}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -158,7 +157,7 @@ function StatusForm({
             type="button"
             onClick={() => choose(s)}
             className={cn(
-              "flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-semibold transition-colors",
+              "press flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-semibold",
               status === s
                 ? s === "PRESENT"
                   ? "border-present bg-present text-background"
@@ -184,13 +183,13 @@ function StatusForm({
             autoComplete="off"
           />
           {reasonMatches.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {reasonMatches.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setOtherReason(r)}
-                  className="rounded-full border bg-muted/50 px-2.5 py-1 text-xs hover:bg-muted"
+                  className="press relative inline-flex h-9 items-center rounded-full border bg-muted/50 px-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-muted active:bg-muted"
                 >
                   {r}
                 </button>
@@ -248,7 +247,7 @@ function StatusForm({
         </div>
       )}
 
-      <Button size="lg" className="h-12 text-base" onClick={save} disabled={pending}>
+      <Button size="lg" onClick={save} disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Save
       </Button>

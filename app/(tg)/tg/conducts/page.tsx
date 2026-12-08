@@ -31,7 +31,7 @@ export default async function ConductsPage() {
           {c.kind === "NAMED" ? `Named · ${c.date === today ? "Today" : ddmmyy(c.date)} · due ${dueLabel(c)}` : `${c.date === today ? "Today" : ddmmyy(c.date)} · due ${c.reportBy}H`}
         </span>
       </span>
-      <span className={`shrink-0 text-sm tabular-nums ${c.state === "CANCELLED" ? "text-muted-foreground line-through" : c.sent === c.camps ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
+      <span className={`shrink-0 text-sm tabular-nums ${c.state === "CANCELLED" ? "text-muted-foreground line-through" : c.sent === c.camps ? "text-success-foreground" : ""}`}>
         {c.state === "CANCELLED" ? "Cancelled" : `${c.sent}/${c.camps} ${c.kind === "NAMED" ? "named" : "sent"}`}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" aria-hidden />

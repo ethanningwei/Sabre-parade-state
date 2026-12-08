@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import {
   createCamp,
   createSubunit,
@@ -50,7 +50,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
     <div className="flex flex-col gap-4">
       {subunits.map((s, si) => (
         <section key={s.id} className="flex flex-col gap-2 rounded-2xl bg-card p-3">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <p className="flex-1 font-semibold">
               {s.name}
               {s.isHq && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">HQ</span>}
@@ -71,10 +71,10 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
               <Pencil />
             </Button>
           </div>
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="flex flex-col divide-y rounded-sm border">
             {s.camps.map((c, ci) => (
-              <li key={c.id} className="flex items-center gap-1 px-3 py-1.5">
-                <button className="flex-1 py-1.5 text-left text-sm" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
+              <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
+                <button className="min-h-11 flex-1 py-1.5 text-left text-sm active:opacity-70" onClick={() => setEditing({ kind: "camp", sub: s, camp: c })}>
                   {c.name}{" "}
                   <span className="text-xs text-muted-foreground">
                     · {c.people} people{c.post !== c.name && ` · camp ${c.post}`}
@@ -107,13 +107,13 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
         <Plus /> Add subunit
       </Button>
 
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <SheetContent side="bottom" className="mx-auto max-w-2xl gap-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+      <Drawer open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DrawerContent className="pb-[calc(env(safe-area-inset-bottom)+var(--bleed))]">
           {editing && (
             <EditForm key={JSON.stringify(editing)} editing={editing} subunits={subunits} pending={pending} act={act} />
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -157,9 +157,9 @@ function EditForm({
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-4">
-      <SheetHeader className="px-0">
-        <SheetTitle className="text-lg">{title}</SheetTitle>
-      </SheetHeader>
+      <DrawerHeader className="px-0">
+        <DrawerTitle className="text-lg">{title}</DrawerTitle>
+      </DrawerHeader>
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">Name (printed exactly as typed)</Label>
         <Input
@@ -189,7 +189,7 @@ function EditForm({
       {editing.kind === "camp" && (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">Subunit</Label>
-          <select value={subunitId} onChange={(e) => setSubunitId(e.target.value)} className="h-11 min-w-0 rounded-lg border bg-background px-3">
+          <select value={subunitId} onChange={(e) => setSubunitId(e.target.value)} className="h-11 min-w-0 rounded-xl border bg-background px-3">
             {subunits.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -198,12 +198,13 @@ function EditForm({
           </select>
         </div>
       )}
-      <Button size="lg" className="h-12" onClick={save} disabled={pending || !name.trim()}>
+      <Button size="lg" onClick={save} disabled={pending || !name.trim()}>
         {pending && <Loader2 className="animate-spin" />}
         Save
       </Button>
       {editing.kind === "subunit" && (
         <Button
+          size="lg"
           variant="destructive"
           disabled={pending || editing.sub.camps.length > 0}
           onClick={() => act(() => deleteSubunit(editing.sub.id), "Subunit deleted")}
@@ -213,6 +214,7 @@ function EditForm({
       )}
       {editing.kind === "camp" && (
         <Button
+          size="lg"
           variant="destructive"
           disabled={pending || editing.camp.people > 0}
           onClick={() => act(() => deleteCamp(editing.camp.id), "Camp deleted")}

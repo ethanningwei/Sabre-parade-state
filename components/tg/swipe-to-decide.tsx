@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { Check, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { decideRecord, undoDecision } from "@/lib/wb/actions/records";
 import { useAction } from "./form-bits";
@@ -24,13 +24,35 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
   const { pending, error, call } = useAction();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; id: number; on: boolean; past: boolean; dx: number } | null>(null);
+  const card = useRef<HTMLDivElement>(null);
   const swiped = useRef(false);
-  const [dx, setDx] = useState(0);
+  // which way the card leans while dragged: the colour and label behind it
+  const [lean, setLean] = useState<-1 | 0 | 1>(0);
   const [dragging, setDragging] = useState(false);
   // where the card flew off to once decided; back at 0 if the server refused
   const [off, setOff] = useState(0);
 
   const width = () => box.current?.offsetWidth ?? 320;
+
+  // The card follows the finger by writing its transform straight to the DOM,
+  // not through state: no re-render of the card per pointermove (cheap phones).
+  const place = (x: number, gone = false) => {
+    const el = card.current;
+    if (!el) return;
+    el.style.transform = `translateX(${x}px)`;
+    el.style.opacity = gone ? "0" : "";
+  };
+
+  // at rest: home, or flown off once decided (reduced motion: fades in place)
+  const rest = off && !error ? off : 0;
+  useLayoutEffect(() => {
+    if (dragging) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm && rest) place(0, true);
+    else place(rest);
+  }, [rest, dragging]);
+  const sign = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0) as -1 | 0 | 1;
+  const side = dragging ? lean : sign(rest);
 
   const decide = (dir: 1 | -1) => {
     setOff(dir * (width() + 24));
@@ -80,7 +102,9 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
       tick(); // crossing the line, either way
     }
     d.dx = moveX;
-    setDx(moveX);
+    place(moveX);
+    const s = sign(moveX);
+    setLean((prev) => (prev === s ? prev : s)); // the same value doesn't re-render
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -89,7 +113,6 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
     setDragging(false);
     if (!d || d.id !== e.pointerId || !d.on) return;
     if (d.past) decide(d.dx > 0 ? 1 : -1);
-    setDx(0);
   };
 
   // a swipe that ends over the card's link mustn't also open the record
@@ -99,9 +122,6 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
     e.preventDefault();
     e.stopPropagation();
   };
-
-  const shift = off && !error ? off : dx;
-  const side = shift > 0 ? 1 : shift < 0 ? -1 : 0;
 
   return (
     <div className="flex flex-col gap-2">
@@ -131,13 +151,12 @@ export function SwipeToDecide({ recordId, label, children }: { recordId: string;
           onPointerCancel={() => {
             drag.current = null;
             setDragging(false);
-            setDx(0);
           }}
           onClickCapture={onClickCapture}
           // a pressed link would start the browser's own drag and cancel the swipe
           onDragStart={(e) => e.preventDefault()}
-          className={cn("relative touch-pan-y select-none", !dragging && "transition-transform duration-200 ease-out")}
-          style={{ transform: `translateX(${shift}px)` }}
+          ref={card}
+          className={cn("relative touch-pan-y select-none", !dragging && "transition-[transform,opacity] duration-200 ease-out")}
         >
           {children}
         </div>

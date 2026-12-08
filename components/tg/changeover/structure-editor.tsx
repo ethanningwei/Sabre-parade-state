@@ -83,7 +83,7 @@ export function StructureEditor({ platoons, hq }: { platoons: StructurePlatoon[]
               <div key={s.id} className="flex min-h-14 items-center gap-2 py-2 pr-2 pl-4">
                 <Link href={`/tg/changeover/sections?section=${s.id}`} className="flex min-w-0 flex-1 flex-col">
                   <span className="font-medium">{s.name}</span>
-                  <span className={`text-xs ${s.sc ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"}`}>
+                  <span className={`text-xs ${s.sc ? "text-muted-foreground" : "text-warning-foreground"}`}>
                     {s.sc ? `SC ${s.sc.label}${s.sc.registered ? "" : " · not registered"}` : "No SC yet"} · {s.men.length} {s.men.length === 1 ? "man" : "men"}
                   </span>
                 </Link>

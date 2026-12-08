@@ -71,7 +71,7 @@ export function StrengthList({
           hint={
             <>
               {send.title} · {send.due}
-              {send.sent && <span className="block font-medium text-emerald-700 dark:text-emerald-400">{send.sent}</span>}
+              {send.sent && <span className="block font-medium text-success-foreground">{send.sent}</span>}
             </>
           }
         />
@@ -79,7 +79,7 @@ export function StrengthList({
         <>
           <Header title={`${campName} strength`} hint="Filled in from Sabre. Tap anyone who isn't going, or who is after all, then copy it into Commanders of N23." />
           <label className="flex flex-col gap-1.5">
-            <span className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Conduct</span>
+            <span className="section-label tg-section-title px-1">Conduct</span>
             <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} autoCapitalize="characters" />
           </label>
         </>
@@ -100,8 +100,8 @@ export function StrengthList({
         <pre className="overflow-x-auto rounded-2xl bg-card p-4 font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap">{text}</pre>
       </Group>
       <ErrorBox error={error} />
-      <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-2xl border bg-card/95 p-3 shadow-lg shadow-black/5 backdrop-blur">
-        <p className="flex-1 text-sm">
+      <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-[22px] border border-transparent bg-card p-2 shadow-float">
+        <p className="flex-1 pl-2 text-sm">
           <span className="text-xl font-semibold tabular-nums">{going}</span>
           <span className="text-muted-foreground tabular-nums">/{men.length} going</span>
         </p>
@@ -149,10 +149,10 @@ function Row({ line, open, onToggle, onTap }: { line: StrengthLine; open: boolea
           {man.rank} {man.name}
         </span>
         {going ? (
-          <Check className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Going" />
+          <Check className="size-5 shrink-0 text-success-foreground" aria-label="Going" />
         ) : (
           <span
-            className={`max-w-[55%] shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-medium ${statusOnly ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-destructive/10 text-destructive"}`}
+            className={`max-w-[55%] shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-medium ${statusOnly ? "bg-warning/15 text-warning-foreground" : "bg-destructive/10 text-destructive"}`}
           >
             {reason}
           </span>

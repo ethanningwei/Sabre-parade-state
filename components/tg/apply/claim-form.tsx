@@ -130,7 +130,7 @@ export function ClaimForm({ today, office, sheetReady }: { today: string; office
     >
       <Header title="Transport claim" hint="Asked for before the trip. The OC approves it on his sheet, as with the Form SG." />
       {!sheetReady && (
-        <p className="rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm">The OC&apos;s sheet isn&apos;t connected yet. Your claim will be saved and sent once it is.</p>
+        <p className="rounded-xl bg-warning/10 px-3 py-2.5 text-sm">The OC&apos;s sheet isn&apos;t connected yet. Your claim will be saved and sent once it is.</p>
       )}
 
       <Step n={1} title="How will you travel?">

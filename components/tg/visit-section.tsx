@@ -61,7 +61,7 @@ export function VisitSection({
         </ul>
       )}
       {owed && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-warning-foreground">
           <CloudUpload className="size-4" aria-hidden /> Still to upload to ONENS
         </p>
       )}

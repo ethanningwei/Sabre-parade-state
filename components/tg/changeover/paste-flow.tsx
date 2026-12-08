@@ -67,7 +67,7 @@ export function PasteFlow() {
       <Header title="Check the list" hint={`${check.read} names read · ${check.platoons} platoons · ${check.sections} sections`} />
       <div className="grid grid-cols-3 gap-2">
         <Count n={check.matched.length} label="matched" tone="text-present" />
-        <Count n={check.unsure.length} label="not sure" tone="text-amber-600 dark:text-amber-400" />
+        <Count n={check.unsure.length} label="not sure" tone="text-warning-foreground" />
         <Count n={check.missing.length} label="not on roster" tone="text-destructive" />
       </div>
 

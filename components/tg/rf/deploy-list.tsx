@@ -118,14 +118,14 @@ export function DeployList({ requestId, want, wantLabel, short, people }: { requ
                 </p>
               )}
               {!p.refusal && p.free && (
-                <p className="flex gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                <p className="flex gap-1.5 text-xs text-success-foreground">
                   <Moon className="mt-px size-3.5 shrink-0" aria-hidden /> {p.manning}: costs it nothing
                 </p>
               )}
               {!p.refusal && !p.free && p.manning && <p className={`text-xs tabular-nums ${p.short ? "font-medium text-destructive" : "text-muted-foreground"}`}>{p.manning}</p>}
               {!p.refusal &&
                 p.away.map((a) => (
-                  <p key={a} className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                  <p key={a} className="flex gap-1.5 text-xs text-warning-foreground">
                     <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> Already down for {a}
                   </p>
                 ))}
