@@ -1,17 +1,16 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
+import { UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
-import { actionMember } from "@/lib/wb/auth";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import { mcCategoryOf, statusLabel } from "@/lib/wb/domain/describe";
 import { MC_CATEGORIES, STATUSES } from "@/lib/wb/domain/roles";
 import { MAX_STATUSES, NOT_ON_ROSTER } from "@/lib/wb/domain/rules";
-import { miniApp, zDate } from "@/lib/wb/input";
+import { zDate } from "@/lib/wb/input";
 import { markOnens, noStatusesToDeclare, saveOutcome } from "@/lib/wb/outcome";
 import { verifyPhotoToken } from "@/lib/wb/photo";
 import { personWhere } from "@/lib/wb/records";
-import { courier } from "@/lib/wb/telegram/courier";
 
 // The Mini App's medical actions: what the doctor gave (outcome, correction,
 // nothing given) and "Uploaded to ONENS". Report sick itself is in records.ts
@@ -51,8 +50,7 @@ const outcomeInput = z.object({
  */
 export async function recordOutcome(input: z.input<typeof outcomeInput>) {
   requireFeature();
-  return run(async () => {
-    const member = await actionMember();
+  return memberAction(async ({ member, by, courier }) => {
     if (!member.personId || !(await personWhere(member.personId))) throw new UserError(NOT_ON_ROSTER);
     const a = outcomeInput.parse(input);
 
@@ -63,15 +61,15 @@ export async function recordOutcome(input: z.input<typeof outcomeInput>) {
     }
     checkStatuses(a.statuses);
 
-    const res = await saveOutcome(await courier(), miniApp(member), {
+    return unwrap(
+      await saveOutcome(await courier(), by, {
         anchorId: a.anchorId,
         mc: a.mc ? { ...a.mc, category: mcCategoryOf(a.mc.category) } : null,
         statuses: a.statuses.map(toStatus),
         photoFileId,
         onensUploaded: a.onensUploaded,
-      });
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
+      }),
+    );
   });
 }
 
@@ -97,8 +95,7 @@ const declareInput = z.object({
  */
 export async function declareStatuses(input: z.input<typeof declareInput>) {
   requireFeature();
-  return run(async () => {
-    const member = await actionMember();
+  return memberAction(async ({ member, by, courier }) => {
     if (!member.personId || !(await personWhere(member.personId))) throw new UserError(NOT_ON_ROSTER);
     const a = declareInput.parse(input);
     let photoFileId: string | null = null;
@@ -107,25 +104,24 @@ export async function declareStatuses(input: z.input<typeof declareInput>) {
       if (!photoFileId) throw new UserError("That photo has expired. Add it again.");
     }
     checkStatuses(a.statuses);
-    const res = await saveOutcome(await courier(), miniApp(member), {
-      anchorId: null,
-      mc: null,
-      statuses: a.statuses.map(toStatus),
-      photoFileId,
-      onensUploaded: false,
-      declared: true,
-    });
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
+    return unwrap(
+      await saveOutcome(await courier(), by, {
+        anchorId: null,
+        mc: null,
+        statuses: a.statuses.map(toStatus),
+        photoFileId,
+        onensUploaded: false,
+        declared: true,
+      }),
+    );
   });
 }
 
 /** "None": he has no statuses from before, so Home stops asking. */
 export async function noStatuses() {
   requireFeature();
-  return run(async () => {
-    const res = await noStatusesToDeclare(miniApp(await actionMember()));
-    if (!res.ok) throw new UserError(res.error);
+  return memberAction(async ({ by }) => {
+    unwrap(await noStatusesToDeclare(by));
     return null;
   });
 }
@@ -135,9 +131,5 @@ const idInput = z.object({ recordId: z.string().uuid() });
 /** "Uploaded to ONENS": the trooper on his own MC, or his PC/PS. */
 export async function markUploaded(input: z.input<typeof idInput>) {
   requireFeature();
-  return run(async () => {
-    const res = await markOnens(await courier(), miniApp(await actionMember()), idInput.parse(input).recordId);
-    if (!res.ok) throw new UserError(res.error);
-    return { onens: res.value.onens };
-  });
+  return memberAction(async ({ by, courier }) => ({ onens: unwrap(await markOnens(await courier(), by, idInput.parse(input).recordId)).onens }));
 }
