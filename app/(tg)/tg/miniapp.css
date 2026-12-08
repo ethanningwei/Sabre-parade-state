@@ -7,7 +7,7 @@
  * secondary background inside Telegram) and cards are sections on top of it.
  */
 .tg-app {
-  --tg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tg-ease: var(--ease-out);
   background: var(--page);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

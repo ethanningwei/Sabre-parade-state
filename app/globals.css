@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Motion, elevation and type tokens, one set for v1 and the Mini App.
+   `static`: always emitted, since miniapp.css and plain CSS read them as vars. */
+@theme static {
+  /* strong curves for UI: entering/exiting, moving on screen, sheets */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* page titles (both surfaces), row titles, uppercase section labels */
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.2;
+  --text-row: 0.9375rem;
+  --text-label: 0.8125rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-page: var(--page);
@@ -14,6 +29,14 @@
   --color-issue: var(--issue);
   --color-medical: var(--medical);
   --color-others: var(--others);
+  /* done/approved and pending/careful, in place of raw emerald/amber */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  /* cards stay flat; only floating surfaces (bars, menus, sheets) lift */
+  --shadow-border: var(--elevation-border);
+  --shadow-float: var(--elevation-float);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -76,6 +99,14 @@
   /* strength bars and the dial: HL/MC/MA, and OTHERS (leave is --absent) */
   --medical: oklch(0.6 0.17 15);
   --others: oklch(0.62 0.11 220);
+  --success: oklch(69.6% 0.17 162.48); /* emerald-500 */
+  --success-foreground: oklch(50.8% 0.118 165.612); /* emerald-700 */
+  --warning: oklch(76.9% 0.188 70.08); /* amber-500 */
+  --warning-foreground: oklch(55.5% 0.163 48.998); /* amber-700 */
+  --elevation-border:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px 0 oklch(0 0 0 / 0.04);
+  --elevation-float:
+    var(--elevation-border), 0 10px 15px -3px oklch(0 0 0 / 0.05), 0 4px 6px -4px oklch(0 0 0 / 0.05);
   --secondary: oklch(0.955 0.006 258);
   --secondary-foreground: oklch(0.21 0.014 258);
   --muted: oklch(0.955 0.006 258);
@@ -119,6 +150,11 @@
   --issue: oklch(0.7 0.19 25);
   --medical: oklch(0.7 0.15 15);
   --others: oklch(0.72 0.1 220);
+  --success-foreground: oklch(76.5% 0.177 163.223); /* emerald-400 */
+  --warning-foreground: oklch(82.8% 0.189 84.429); /* amber-400 */
+  /* depth shadows vanish on dark: one white ring */
+  --elevation-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --elevation-float: 0 0 0 1px oklch(1 0 0 / 0.08);
   --secondary: oklch(0.275 0.012 258);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.275 0.012 258);
@@ -201,11 +237,11 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .count-up {
-    animation: count-up 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: count-up 600ms var(--ease-out);
   }
   /* each ring segment draws in from nothing */
   .dial-seg {
-    animation: dial-draw 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: dial-draw 600ms var(--ease-out) both;
   }
 }
 @keyframes count-up {
@@ -221,12 +257,13 @@
 
 /* ---------------------------------------------------------------- screen changes */
 /* PageTransition: the old screen fades out, then the new one fades in. Opacity
-   only, so it doesn't fight the Mini App's .tg-enter rise. */
+   only (no slides: Telegram's Back is a popstate and can't say "back"), so it
+   doesn't fight the Mini App's .tg-enter, and it stays under reduced motion. */
 ::view-transition-old(.page-out) {
-  animation: 120ms ease-in both page-fade reverse;
+  animation: 100ms var(--ease-out) both page-fade reverse;
 }
 ::view-transition-new(.page-in) {
-  animation: 180ms ease-out 60ms both page-fade;
+  animation: 150ms var(--ease-out) 50ms both page-fade;
 }
 @keyframes page-fade {
   from {
@@ -237,11 +274,42 @@
 ::view-transition {
   pointer-events: none;
 }
+/* reduced motion: keep the crossfade, drop anything that moves */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
   ::view-transition-group(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
+}
+
+/* ---------------------------------------------------------------- shared utilities */
+/* A press you can feel: buttons, cards, tiles. Scale only with motion allowed. */
+@utility press {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: scale, background-color, border-color, color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      scale: 0.97;
+    }
+  }
+}
+/* A list row: tints while pressed (hover: only exists on a mouse). */
+@utility press-row {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+  &:active {
+    background-color: var(--color-muted);
+  }
+}
+/* The small uppercase heading over a group of cards or rows. */
+@utility section-label {
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
 }
