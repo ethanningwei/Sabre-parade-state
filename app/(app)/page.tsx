@@ -1,6 +1,7 @@
 import { desc, eq, isNotNull } from "drizzle-orm";
 import { AlertTriangle, CheckCircle2, ChevronRight, Moon } from "lucide-react";
 import Link from "next/link";
+import { CaaChip } from "@/components/caa-chip";
 import { StrengthBar } from "@/components/strength-bar";
 import { StrengthDial } from "@/components/strength-dial";
 import { Card } from "@/components/ui/card";
@@ -47,9 +48,7 @@ export default async function OverviewPage() {
       <section className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
           <p className="section-label">Present strength</p>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary tabular-nums">
-            CAA {ddmmyy(caa.date)} {caa.time}H{phase === "ROT" ? " · ROT" : ""}
-          </span>
+          <CaaChip label={`CAA ${ddmmyy(caa.date)} ${caa.time}H${phase === "ROT" ? " · ROT" : ""}`} />
         </div>
         <StrengthDial strength={coyStrength} present={state.present} />
         <Link href="/parade" className="press-row -mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3 text-sm hover:bg-muted/50">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
 import { buzzSuccess } from "@/components/tg/webapp";
+import { CaaChip } from "@/components/caa-chip";
 import { CopyButton } from "@/components/copy-button";
 import {
   AlertDialog,
@@ -108,6 +109,7 @@ export function ParadeGenerator({
       <div className="px-1">
         <h1 className="text-title font-semibold tracking-tight">Parade State</h1>
         <p className="text-sm text-muted-foreground">Checks everything first. Only a clean state can be generated.</p>
+        {date && time && <CaaChip label={`CAA ${ddmmyy(caa.date)} ${caa.time}H`} className="mt-2" />}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] items-end gap-3 rounded-2xl bg-card p-3">

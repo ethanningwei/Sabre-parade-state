@@ -263,6 +263,55 @@
   }
 }
 
+/* ---------------------------------------------------------------- done moments */
+/* A tick that draws itself (SVG path with pathLength="24") and the card or ring
+   it sits in. Once, on mount. Reduced motion: the tick is simply there and the
+   card fades. */
+.tick-draw {
+  stroke-dasharray: 24;
+}
+.stamp-in,
+.ring-in {
+  animation: stamp-fade 150ms ease-out both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tick-draw {
+    animation: tick-draw 360ms var(--ease-out) 120ms both;
+  }
+  .stamp-in {
+    animation: stamp-in 240ms var(--ease-out) both;
+  }
+  .ring-in {
+    transform-origin: center;
+    animation: stamp-in 240ms var(--ease-out) both;
+  }
+  /* a looped state indicator: the "fresh" dot */
+  .live-dot {
+    animation: live-dot 2s ease-in-out infinite;
+  }
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes stamp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes live-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* ---------------------------------------------------------------- screen changes */
 /* PageTransition: the old screen fades out, then the new one fades in. Opacity
    only (no slides: Telegram's Back is a popstate and can't say "back"), so it
