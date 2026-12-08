@@ -1,14 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
-import { actionMember } from "@/lib/wb/auth";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import * as conducts from "@/lib/wb/conducts";
 import { conductInput } from "@/lib/wb/domain/conducts";
 import { todaySgt } from "@/lib/wb/domain/timeline";
-import { miniApp, zId } from "@/lib/wb/input";
-import { courier } from "@/lib/wb/telegram/courier";
+import { zId } from "@/lib/wb/input";
 
 // The Mini App's conducts (slices 2 and 3 of docs/conducts-plan.md, FEATURE_CONDUCTS).
 // Rules are in lib/wb/conducts.ts and lib/wb/domain/conducts.ts; this checks input.
@@ -20,49 +18,35 @@ const namesInput = z.object({ conductCampId: zId, personIds: z.array(z.uuid()).m
 export async function setUpConduct(input: z.input<ReturnType<typeof conductInput>>) {
   requireFeature();
   requireFeature("CONDUCTS");
-  return run(async () => {
-    const res = await conducts.setUpConduct(await courier(), miniApp(await actionMember()), conductInput(todaySgt()).parse(input));
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
-  });
+  return memberAction(async ({ by, courier }) => unwrap(await conducts.setUpConduct(await courier(), by, conductInput(todaySgt()).parse(input))));
 }
 
 export async function sendStrength(input: z.input<typeof reportInput>) {
   requireFeature();
   requireFeature("CONDUCTS");
-  return run(async () => {
-    const res = await conducts.reportConductStrength(await courier(), miniApp(await actionMember()), reportInput.parse(input));
-    if (!res.ok) throw new UserError(res.error);
-    return { delivery: res.value.delivery, text: res.value.text, again: res.value.again };
+  return memberAction(async ({ by, courier }) => {
+    const res = unwrap(await conducts.reportConductStrength(await courier(), by, reportInput.parse(input)));
+    return { delivery: res.delivery, text: res.text, again: res.again };
   });
 }
 
 export async function sendNames(input: z.input<typeof namesInput>) {
   requireFeature();
   requireFeature("CONDUCTS");
-  return run(async () => {
-    const res = await conducts.reportNames(await courier(), miniApp(await actionMember()), namesInput.parse(input));
-    if (!res.ok) throw new UserError(res.error);
-    return { delivery: res.value.delivery, text: res.value.text, again: res.value.again };
+  return memberAction(async ({ by, courier }) => {
+    const res = unwrap(await conducts.reportNames(await courier(), by, namesInput.parse(input)));
+    return { delivery: res.delivery, text: res.text, again: res.again };
   });
 }
 
 export async function nudgeCamp(conductCampId: string) {
   requireFeature();
   requireFeature("CONDUCTS");
-  return run(async () => {
-    const res = await conducts.nudgeConductCamp(await courier(), miniApp(await actionMember()), zId.parse(conductCampId));
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
-  });
+  return memberAction(async ({ by, courier }) => unwrap(await conducts.nudgeConductCamp(await courier(), by, zId.parse(conductCampId))));
 }
 
 export async function cancelConduct(conductId: string) {
   requireFeature();
   requireFeature("CONDUCTS");
-  return run(async () => {
-    const res = await conducts.cancelConduct(await courier(), miniApp(await actionMember()), zId.parse(conductId));
-    if (!res.ok) throw new UserError(res.error);
-    return res.value;
-  });
+  return memberAction(async ({ by, courier }) => unwrap(await conducts.cancelConduct(await courier(), by, zId.parse(conductId))));
 }
