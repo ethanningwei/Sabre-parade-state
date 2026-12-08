@@ -1,16 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { run, UserError } from "@/lib/actions/shared";
 import { requireFeature } from "@/lib/flags";
+import { memberAction, unwrap } from "@/lib/wb/action";
 import * as writes from "@/lib/wb/admin";
-import { actionMember, requireScreen } from "@/lib/wb/auth";
-import { miniApp } from "@/lib/wb/input";
 import { place } from "@/lib/wb/format";
 import { setProjection, takeOffHandTyped } from "@/lib/wb/projection-admin";
 import { WB_ROLES } from "@/lib/wb/db/schema";
 import { rosterContaining } from "@/lib/wb/roster";
-import type { Outcome } from "@/lib/wb/write";
 
 // Mini App admin (ADMIN grant only): members, grants, commanders' chats, the
 // projection switch. The
@@ -18,22 +15,19 @@ import type { Outcome } from "@/lib/wb/write";
 
 const id = z.uuid();
 
-// requireFeature() runs outside run(), so a disabled feature is a real 404 rather than an error message
-const admin = () => requireScreen("admin");
-const asAdmin = async () => miniApp(await actionMember());
-
-function done(res: Outcome<unknown>) {
-  if (!res.ok) throw new UserError(res.error);
+// requireFeature() runs outside run(), so a disabled feature is a real 404 rather than an error message.
+// The writes check who may make them (lib/wb/admin.ts); `done` drops what they return.
+const done = (res: Parameters<typeof unwrap>[0]) => {
+  unwrap(res);
   return undefined;
-}
+};
 
 // ---------------------------------------------------------------- members
 
 /** Roster search for linking a member. */
 export async function searchRoster(query: string) {
   requireFeature();
-  return run(async () => {
-    await admin();
+  return memberAction(async () => {
     const q = z.string().trim().min(2, "Type at least 2 letters.").max(100).parse(query);
     const rows = await rosterContaining(q);
     return rows.slice(0, 20).map((p) => ({
@@ -42,22 +36,22 @@ export async function searchRoster(query: string) {
       where: place(p.campName, p.subunitName),
       linked: p.linkedMemberId !== null,
     }));
-  });
+  }, { screen: "admin" });
 }
 
 export async function linkMember(memberId: string, personId: string) {
   requireFeature();
-  return run(async () => done(await writes.linkMember(await asAdmin(), id.parse(memberId), id.parse(personId))));
+  return memberAction(async ({ by }) => done(await writes.linkMember(by, id.parse(memberId), id.parse(personId))));
 }
 
 export async function unlinkMember(memberId: string) {
   requireFeature();
-  return run(async () => done(await writes.unlinkMember(await asAdmin(), id.parse(memberId))));
+  return memberAction(async ({ by }) => done(await writes.unlinkMember(by, id.parse(memberId))));
 }
 
 export async function setMemberActive(memberId: string, active: boolean) {
   requireFeature();
-  return run(async () => done(await writes.setMemberActive(await asAdmin(), id.parse(memberId), z.boolean().parse(active))));
+  return memberAction(async ({ by }) => done(await writes.setMemberActive(by, id.parse(memberId), z.boolean().parse(active))));
 }
 
 // ---------------------------------------------------------------- grants
@@ -71,19 +65,19 @@ const grantInput = z.object({
 
 export async function addGrant(raw: z.input<typeof grantInput>) {
   requireFeature();
-  return run(async () => done(await writes.addGrant(await asAdmin(), grantInput.parse(raw))));
+  return memberAction(async ({ by }) => done(await writes.addGrant(by, grantInput.parse(raw))));
 }
 
 export async function removeGrant(grantId: string) {
   requireFeature();
-  return run(async () => done(await writes.removeGrant(await asAdmin(), id.parse(grantId))));
+  return memberAction(async ({ by }) => done(await writes.removeGrant(by, id.parse(grantId))));
 }
 
 // ---------------------------------------------------------------- commanders' chats
 
 export async function removeCommanderChat(chatRowId: string) {
   requireFeature();
-  return run(async () => done(await writes.removeCommanderChat(await asAdmin(), id.parse(chatRowId))));
+  return memberAction(async ({ by }) => done(await writes.removeCommanderChat(by, id.parse(chatRowId))));
 }
 
 // ---------------------------------------------------------------- projection
@@ -91,11 +85,11 @@ export async function removeCommanderChat(chatRowId: string) {
 /** Admin › Projection's switch: on, Sabre owns the parade state and the web app can't edit it. */
 export async function setProjectionOn(on: boolean) {
   requireFeature();
-  return run(async () => done(await setProjection(await asAdmin(), z.boolean().parse(on))));
+  return memberAction(async ({ by }) => done(await setProjection(by, z.boolean().parse(on))));
 }
 
 /** Take a hand-typed absence or Extra/RF/SOL off the parade state. */
 export async function takeOff(kind: "ABSENCE" | "DUTY", entryId: string) {
   requireFeature();
-  return run(async () => done(await takeOffHandTyped(await asAdmin(), z.enum(["ABSENCE", "DUTY"]).parse(kind), id.parse(entryId))));
+  return memberAction(async ({ by }) => done(await takeOffHandTyped(by, z.enum(["ABSENCE", "DUTY"]).parse(kind), id.parse(entryId))));
 }
