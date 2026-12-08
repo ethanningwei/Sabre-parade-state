@@ -23,7 +23,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const session = vi.hoisted(() => ({ user: null as null | { id: string; name: string; role: "admin"; subunitId: null; active: boolean } }));
 // a password sign-in: full access, whatever the flag (lib/wb/parade-scope.ts)
 vi.mock("@/lib/session", () => ({ sessionUser: async () => session.user, sentSessionTokens: async () => [], passwordSignInEnabled: () => true }));
-const { PROJECTOR_USER, syncProjection } = await import("@/lib/wb/projection");
+const { PROJECTOR_USER, planNow, syncedPlan, syncProjection } = await import("@/lib/wb/projection");
 const { currentSnapshot } = await import("@/lib/data/current");
 const { generateParadeState } = await import("@/lib/actions/parade");
 const { confirmBack, dueBack } = await import("@/lib/wb/projection-back");
@@ -201,6 +201,55 @@ describe("Back?", () => {
     expect(back && "text" in back && back.text).toContain("AL to 14/10");
     expect(await openOf(t1)).toMatchObject({ type: "AL" });
     vi.stubEnv("WB_ADMIN_TELEGRAM_IDS", "");
+  });
+});
+
+describe("the fast path (2026-12-08)", () => {
+  it("nothing to write: no transaction, no lock, no projector user", async (ctx) => {
+    if (!reachable) ctx.skip();
+    live();
+    const spy = vi.spyOn(db, "transaction");
+    try {
+      const res = await syncProjection(NOW);
+      expect(res).toMatchObject({ live: true, busy: false, applied: 0, failed: [] });
+      expect(res.plan.writes).toEqual([]);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await db.select().from(user).where(eq(user.id, PROJECTOR_USER.id))).toHaveLength(0);
+  });
+
+  it("work to do: one locked transaction, whose plan is the one read without the lock, applied; then quiet again", async (ctx) => {
+    if (!reachable) ctx.skip();
+    live();
+    await record({ kind: "AL", personId: t1 });
+    await db.insert(wbShiftEvent).values({ campId: ids.sftA, at: at("2026-10-14", "0900"), on: true, matched: true });
+    const readOnly = await planNow(NOW);
+    expect(readOnly.writes.length).toBeGreaterThan(0);
+    const spy = vi.spyOn(db, "transaction");
+    try {
+      const res = await syncProjection(NOW);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(res.plan).toEqual(readOnly);
+      expect(res).toMatchObject({ live: true, busy: false, applied: readOnly.writes.length, failed: [] });
+      spy.mockClear();
+      expect((await syncProjection(NOW)).plan.writes).toEqual([]);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await openOf(t1)).toMatchObject({ type: "AL", createdBy: PROJECTOR_USER.id });
+  });
+
+  it("syncedPlan: after writing, the plan as it stands now; with nothing to write, the sync's own", async (ctx) => {
+    if (!reachable) ctx.skip();
+    live();
+    await record({ kind: "AL", personId: t1 });
+    const after = await syncedPlan(NOW);
+    expect(after.writes).toEqual([]);
+    expect(await openOf(t1)).toMatchObject({ type: "AL" });
+    expect(await syncedPlan(NOW)).toEqual(await planNow(NOW));
   });
 });
 

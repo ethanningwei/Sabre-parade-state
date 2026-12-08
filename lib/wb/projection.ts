@@ -65,71 +65,121 @@ export const LOCKED_TEXT = "The parade state follows Sabre now: update statuses,
 
 /** Everything the plan needs, read in one go. */
 export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
-  const open = await tx.select().from(wbProjection).where(isNull(wbProjection.closedAt));
-  // an open SHIFT row is a weekday camp's "what I last set it to"; HOTO rows are closed when written
-  const projections = open.filter((p) => p.kind !== "SHIFT");
-  const ownedRecords = projections.flatMap((p) => (p.recordId ? [p.recordId] : []));
-  const ownedAssignments = projections.flatMap((p) => (p.assignmentId ? [p.assignmentId] : []));
-
-  const records = await tx
-    .select({
-      id: wbRecord.id,
-      personId: wbRecord.personId,
-      kind: wbRecord.kind,
-      state: wbRecord.state,
-      absent: wbRecord.absent,
-      startAt: wbRecord.startAt,
-      endAt: wbRecord.endAt,
-      detail: wbRecord.detail,
-      location: wbRecord.location,
-      maTiming: wbRecord.maTiming,
-    })
-    .from(wbRecord)
-    // someone off the roster is never projected, even leave approved before he went (kept as history)
-    .innerJoin(person, and(eq(person.id, wbRecord.personId), eq(person.active, true)))
-    .where(
-      or(
-        and(
-          eq(wbRecord.absent, true),
-          inArray(wbRecord.state, [...STANDING_STATES]),
-          lte(wbRecord.startAt, now),
-          or(isNull(wbRecord.endAt), gt(wbRecord.endAt, now)),
-        ),
-        ownedRecords.length ? inArray(wbRecord.id, ownedRecords) : sql`false`,
-      ),
-    );
-  const assignments = await tx
-    .select({
-      id: wbAssignment.id,
-      personId: wbAssignment.personId,
-      type: wbAssignment.type,
-      campId: wbAssignment.campId,
-      startAt: wbAssignment.startAt,
-      endAt: wbAssignment.endAt,
-      state: wbAssignment.state,
-    })
-    .from(wbAssignment)
-    .innerJoin(person, and(eq(person.id, wbAssignment.personId), eq(person.active, true)))
-    .where(
-      or(
-        and(eq(wbAssignment.state, "ACTIVE"), lte(wbAssignment.startAt, now), gt(wbAssignment.endAt, now)),
-        ownedAssignments.length ? inArray(wbAssignment.id, ownedAssignments) : sql`false`,
-      ),
-    );
-  // stay-out men, only between 2100 and 0600: registered, on the roster, and stay-out tonight
+  // In three waves, each wave's reads at once: what the rest hangs off (the
+  // open projections, the v1 side, shifts, tonight's stay-outs), then the
+  // timeline rows (live, or owned by an open projection), then the closed-by-
+  // hand projections of those rows. Inside a transaction they queue on its one
+  // connection; through the pool they overlap.
   const night = stayoutNight(now);
-  const stayouts = night
-    ? (
-        await tx
+  const [open, shiftEvents, weeklyPatterns, overrides, camps, people, absences, duties, stayoutRows] = await Promise.all([
+    tx.select().from(wbProjection).where(isNull(wbProjection.closedAt)),
+    tx
+      .select({ id: wbShiftEvent.id, campId: wbShiftEvent.campId, at: wbShiftEvent.at, on: wbShiftEvent.on })
+      .from(wbShiftEvent)
+      .leftJoin(wbProjection, eq(wbProjection.shiftEventId, wbShiftEvent.id))
+      .where(and(isNull(wbProjection.id), lte(wbShiftEvent.at, now))),
+    tx.select().from(wbShiftPattern).where(eq(wbShiftPattern.kind, "WEEKLY")),
+    // only a weekly pattern's camp uses them (below)
+    tx
+      .select({ campId: wbShiftOverride.campId, on: wbShiftOverride.on, fromAt: wbShiftOverride.fromAt, untilAt: wbShiftOverride.untilAt })
+      .from(wbShiftOverride)
+      .where(and(isNull(wbShiftOverride.clearedAt), gt(wbShiftOverride.untilAt, now))),
+    tx.select({ id: camp.id, name: camp.name, post: camp.post, subunitId: camp.subunitId, onShift: camp.onShift }).from(camp),
+    tx.select({ id: person.id, campId: person.campId }).from(person).where(eq(person.active, true)),
+    tx
+      .select({
+        id: absence.id,
+        personId: absence.personId,
+        type: absence.type,
+        otherReason: absence.otherReason,
+        startDate: absence.startDate,
+        startTime: absence.startTime,
+        endDate: absence.endDate,
+        endTime: absence.endTime,
+        maTiming: absence.maTiming,
+        maLocation: absence.maLocation,
+        dutyId: absence.dutyId,
+      })
+      .from(absence)
+      .innerJoin(person, eq(person.id, absence.personId))
+      .where(and(isNull(absence.closedAt), eq(person.active, true))),
+    tx
+      .select({
+        id: duty.id,
+        personId: duty.personId,
+        type: duty.type,
+        campId: duty.campId,
+        startDate: duty.startDate,
+        startTime: duty.startTime,
+        endDate: duty.endDate,
+        endTime: duty.endTime,
+      })
+      .from(duty)
+      .where(isNull(duty.closedAt)),
+    // stay-out men, only between 2100 and 0600: registered, on the roster, and stay-out tonight
+    night
+      ? tx
           .select({ personId: person.id, stayout: wbMember.stayout, stayoutUntil: wbMember.stayoutUntil, tapped: wbStayoutNight.state })
           .from(wbMember)
           .innerJoin(person, and(eq(person.id, wbMember.personId), eq(person.active, true)))
           .leftJoin(wbStayoutNight, and(eq(wbStayoutNight.personId, person.id), eq(wbStayoutNight.night, night)))
           .where(and(eq(wbMember.active, true), sql`${wbMember.registeredAt} is not null`, inArray(wbMember.stayout, ["PERM", "TEMP"])))
-      )
-        .filter((m) => onStayout(m, night))
-        .map((m) => ({ personId: m.personId, night, staysIn: m.tapped === "STAYING_IN" }))
-    : [];
+      : Promise.resolve([]),
+  ]);
+  const stayouts = night ? stayoutRows.filter((m) => onStayout(m, night)).map((m) => ({ personId: m.personId, night, staysIn: m.tapped === "STAYING_IN" })) : [];
+
+  // an open SHIFT row is a weekday camp's "what I last set it to"; HOTO rows are closed when written
+  const projections = open.filter((p) => p.kind !== "SHIFT");
+  const ownedRecords = projections.flatMap((p) => (p.recordId ? [p.recordId] : []));
+  const ownedAssignments = projections.flatMap((p) => (p.assignmentId ? [p.assignmentId] : []));
+
+  const [records, assignments] = await Promise.all([
+    tx
+      .select({
+        id: wbRecord.id,
+        personId: wbRecord.personId,
+        kind: wbRecord.kind,
+        state: wbRecord.state,
+        absent: wbRecord.absent,
+        startAt: wbRecord.startAt,
+        endAt: wbRecord.endAt,
+        detail: wbRecord.detail,
+        location: wbRecord.location,
+        maTiming: wbRecord.maTiming,
+      })
+      .from(wbRecord)
+      // someone off the roster is never projected, even leave approved before he went (kept as history)
+      .innerJoin(person, and(eq(person.id, wbRecord.personId), eq(person.active, true)))
+      .where(
+        or(
+          and(
+            eq(wbRecord.absent, true),
+            inArray(wbRecord.state, [...STANDING_STATES]),
+            lte(wbRecord.startAt, now),
+            or(isNull(wbRecord.endAt), gt(wbRecord.endAt, now)),
+          ),
+          ownedRecords.length ? inArray(wbRecord.id, ownedRecords) : sql`false`,
+        ),
+      ),
+    tx
+      .select({
+        id: wbAssignment.id,
+        personId: wbAssignment.personId,
+        type: wbAssignment.type,
+        campId: wbAssignment.campId,
+        startAt: wbAssignment.startAt,
+        endAt: wbAssignment.endAt,
+        state: wbAssignment.state,
+      })
+      .from(wbAssignment)
+      .innerJoin(person, and(eq(person.id, wbAssignment.personId), eq(person.active, true)))
+      .where(
+        or(
+          and(eq(wbAssignment.state, "ACTIVE"), lte(wbAssignment.startAt, now), gt(wbAssignment.endAt, now)),
+          ownedAssignments.length ? inArray(wbAssignment.id, ownedAssignments) : sql`false`,
+        ),
+      ),
+  ]);
 
   // closed projections matter only to say "a GC closed this one: don't reopen it"
   const recordIds = records.map((r) => r.id);
@@ -151,19 +201,6 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
           )
       : [];
 
-  const shiftEvents = await tx
-    .select({ id: wbShiftEvent.id, campId: wbShiftEvent.campId, at: wbShiftEvent.at, on: wbShiftEvent.on })
-    .from(wbShiftEvent)
-    .leftJoin(wbProjection, eq(wbProjection.shiftEventId, wbShiftEvent.id))
-    .where(and(isNull(wbProjection.id), lte(wbShiftEvent.at, now)));
-
-  const weeklyPatterns = await tx.select().from(wbShiftPattern).where(eq(wbShiftPattern.kind, "WEEKLY"));
-  const overrides = weeklyPatterns.length
-    ? await tx
-        .select({ campId: wbShiftOverride.campId, on: wbShiftOverride.on, fromAt: wbShiftOverride.fromAt, untilAt: wbShiftOverride.untilAt })
-        .from(wbShiftOverride)
-        .where(and(isNull(wbShiftOverride.clearedAt), gt(wbShiftOverride.untilAt, now)))
-    : [];
   const weekly = weeklyPatterns.map((r) => {
     const row = open.find((p) => p.kind === "SHIFT" && p.campId === r.campId);
     const on = (row?.wrote as { on?: unknown } | null)?.on;
@@ -174,40 +211,6 @@ export async function loadPlanInput(tx: Reader, now: Date): Promise<PlanInput> {
       wrote: row && typeof on === "boolean" ? { projectionId: row.id, on } : null,
     };
   });
-
-  const camps = await tx.select({ id: camp.id, name: camp.name, post: camp.post, subunitId: camp.subunitId, onShift: camp.onShift }).from(camp);
-  const people = await tx.select({ id: person.id, campId: person.campId }).from(person).where(eq(person.active, true));
-  const absences = await tx
-    .select({
-      id: absence.id,
-      personId: absence.personId,
-      type: absence.type,
-      otherReason: absence.otherReason,
-      startDate: absence.startDate,
-      startTime: absence.startTime,
-      endDate: absence.endDate,
-      endTime: absence.endTime,
-      maTiming: absence.maTiming,
-      maLocation: absence.maLocation,
-      dutyId: absence.dutyId,
-    })
-    .from(absence)
-    .innerJoin(person, eq(person.id, absence.personId))
-    .where(and(isNull(absence.closedAt), eq(person.active, true)));
-  const duties = await tx
-    .select({
-      id: duty.id,
-      personId: duty.personId,
-      type: duty.type,
-      campId: duty.campId,
-      startDate: duty.startDate,
-      startTime: duty.startTime,
-      endDate: duty.endDate,
-      endTime: duty.endTime,
-    })
-    .from(duty)
-    .where(isNull(duty.closedAt));
-
   const asP = (p: typeof wbProjection.$inferSelect): PProjection => ({
     id: p.id,
     kind: p.kind,
@@ -333,8 +336,20 @@ async function applyMark(tx: Tx, m: Mark, now: Date) {
  * so a caller in the web app can't be broken by the projector.
  */
 export async function syncProjection(now: Date = new Date()): Promise<SyncResult> {
-  const live = await projectionLive();
-  if (!live) return { live, busy: false, plan: await planNow(now), applied: 0, failed: [] };
+  return (await projectionLive()) ? syncLive(now) : { live: false, busy: false, plan: await planNow(now), applied: 0, failed: [] };
+}
+
+/**
+ * The sync, already known to be live. It plans first without the lock: when
+ * the parade state already says what the timeline says (nearly every page
+ * load), there's nothing to write, so no transaction and no lock. Otherwise it
+ * takes the lock and plans again inside it, as what it writes must be read
+ * under the lock. A write landing in between is no loss: its own Write syncs
+ * once it commits (lib/wb/write.ts).
+ */
+async function syncLive(now: Date): Promise<SyncResult> {
+  const first = planProjection(await loadPlanInput(db, now));
+  if (!first.writes.length && !first.marks.length) return { live: true, busy: false, plan: first, applied: 0, failed: [] };
 
   return db.transaction(async (tx) => {
     // A serverless function can be frozen mid-sync (a page whose response has
@@ -343,7 +358,7 @@ export async function syncProjection(now: Date = new Date()): Promise<SyncResult
     // transaction out by default: this one ends itself, lock and all.
     await tx.execute(sql.raw(`set local idle_in_transaction_session_timeout = '${IDLE_TIMEOUT_S}s'`));
     const [{ locked }] = (await tx.execute(sql`select pg_try_advisory_xact_lock(${LOCK_KEY}) as locked`)).rows as { locked: boolean }[];
-    if (!locked) return { live, busy: true, plan: { writes: [], marks: [], notes: [] }, applied: 0, failed: [] };
+    if (!locked) return { live: true, busy: true, plan: { writes: [], marks: [], notes: [] }, applied: 0, failed: [] };
     await ensureProjectorUser(tx);
     const plan = planProjection(await loadPlanInput(tx, now));
     for (const m of plan.marks) await applyMark(tx, m, now);
@@ -358,15 +373,30 @@ export async function syncProjection(now: Date = new Date()): Promise<SyncResult
         failed.push({ write: w, error: e instanceof Error ? e.message : String(e) });
       }
     }
-    return { live, busy: false, plan, applied, failed };
+    return { live: true, busy: false, plan, applied, failed };
   });
 }
 
 /** For callers that mustn't fail because of the projector: v1 page loads and whereabouts writes. */
 export async function syncQuietly(): Promise<void> {
   try {
-    if (await projectionLive()) await syncProjection();
+    if (await projectionLive()) await syncLive(new Date());
   } catch (e) {
     console.error("projection sync failed", e);
   }
+}
+
+/**
+ * Live only (check projectionLive first): sync quietly, then the plan as it
+ * stands now. A sync that had nothing to write already holds it, so it isn't
+ * read twice (the Mini App's "on the parade state yet?").
+ */
+export async function syncedPlan(now: Date = new Date()): Promise<Plan> {
+  try {
+    const res = await syncLive(now);
+    if (!res.busy && !res.plan.writes.length && !res.plan.marks.length) return res.plan;
+  } catch (e) {
+    console.error("projection sync failed", e);
+  }
+  return planNow(now);
 }

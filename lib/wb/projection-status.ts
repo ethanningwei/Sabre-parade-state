@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { wbProjection, wbRecord } from "@/lib/wb/db/schema";
 import { v1TypeOf } from "@/lib/wb/domain/projection";
 import { STANDING_STATES, type WbRecordKind, type WbRecordState } from "@/lib/wb/domain/rules";
-import { projectionLive, planNow, syncQuietly } from "@/lib/wb/projection";
+import { projectionLive, syncedPlan } from "@/lib/wb/projection";
 
 // The Mini App's "on the parade state yet?" for a record (the record page,
 // today's Day view). The projector itself is lib/wb/projection.ts.
@@ -24,15 +24,13 @@ export async function paradeStatuses(
 ): Promise<Map<string, ParadeStatus>> {
   const out = new Map<string, ParadeStatus>();
   if (!records.length || !(await projectionLive())) return out;
-  await syncQuietly();
+  // synced first, so what's owned is read after any write it made
+  const plan = await syncedPlan(now);
   const ids = records.map((r) => r.id);
-  const [owned, plan] = await Promise.all([
-    db
-      .select({ id: wbProjection.id, recordId: wbProjection.recordId, backConfirmedAt: wbProjection.backConfirmedAt })
-      .from(wbProjection)
-      .where(and(isNull(wbProjection.closedAt), inArray(wbProjection.recordId, ids))),
-    planNow(now),
-  ]);
+  const owned = await db
+    .select({ id: wbProjection.id, recordId: wbProjection.recordId, backConfirmedAt: wbProjection.backConfirmedAt })
+    .from(wbProjection)
+    .where(and(isNull(wbProjection.closedAt), inArray(wbProjection.recordId, ids)));
   const ownedBy = new Map(owned.map((o) => [o.recordId!, o]));
   const noteOf = new Map(plan.notes.flatMap((n) => ("recordId" in n && n.recordId ? [[n.recordId, n] as const] : [])));
   for (const r of records) {
