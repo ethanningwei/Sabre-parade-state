@@ -101,7 +101,7 @@ export function SectionsEditor({ platoons, sectionId, men, placed, total }: { pl
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Not in a section yet · {waiting.length}</h2>
+          <h2 className="section-label tg-section-title">Not in a section yet · {waiting.length}</h2>
           <Link href="/tg/changeover/paste" className="text-sm font-medium text-primary">
             Paste a list
           </Link>
@@ -145,7 +145,7 @@ export function SectionsEditor({ platoons, sectionId, men, placed, total }: { pl
       </section>
 
       <section className="flex flex-col gap-1.5">
-        <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">
+        <h2 className="section-label tg-section-title px-1">
           In {platoon.name} {section.name} · {here.length}
         </h2>
         <div className="tg-rows overflow-hidden rounded-2xl bg-card">

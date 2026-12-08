@@ -51,7 +51,7 @@ export function CampCard({
             </span>
           )
         ) : (
-          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${on ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${on ? "bg-success/15 text-success-foreground" : "bg-muted text-muted-foreground"}`}>
             {on ? "On shift" : "Off shift"}
           </span>
         )}
@@ -83,7 +83,7 @@ export function CampCard({
                     {a.dates ? ` · ${a.dates}` : ""}
                   </span>
                   {a.pending && (
-                    <span className="ml-1 inline-flex items-center gap-0.5 text-xs text-amber-700 dark:text-amber-400">
+                    <span className="ml-1 inline-flex items-center gap-0.5 text-xs text-warning-foreground">
                       <Hourglass className="size-3" aria-hidden /> pending
                     </span>
                   )}

@@ -19,6 +19,11 @@
   outline-offset: 2px;
 }
 
+/* a group's heading takes Telegram's section header colour (telegram-theme.css) */
+.tg-app .tg-section-title {
+  color: var(--section-header, var(--muted-foreground));
+}
+
 /* a hairline between rows of one group, like Telegram's settings */
 .tg-app .tg-rows > * + * {
   box-shadow: inset 0 1px 0 color-mix(in oklab, var(--border) 80%, transparent);

@@ -39,7 +39,7 @@ export function Group({
     <section className={cn("flex flex-col gap-1.5", className)}>
       {(title || aside) && (
         <div className="flex items-baseline justify-between gap-2 px-1">
-          {title && <h2 className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>}
+          {title && <h2 className="section-label tg-section-title">{title}</h2>}
           {aside && <span className="text-xs text-muted-foreground">{aside}</span>}
         </div>
       )}

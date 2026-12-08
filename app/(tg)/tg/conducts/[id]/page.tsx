@@ -105,7 +105,7 @@ export default async function ConductPage({ params }: { params: Promise<{ id: st
               <span className="font-medium">
                 {m.rank} {m.name}
               </span>
-              <span className="text-xs text-amber-700 dark:text-amber-400">
+              <span className="text-xs text-warning-foreground">
                 {m.campName} · {m.reason}
               </span>
             </p>

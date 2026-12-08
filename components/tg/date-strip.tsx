@@ -50,7 +50,7 @@ export function DateStrip({ days, selected }: { days: StripDay[]; selected: stri
               aria-hidden
               className={cn(
                 "size-1.5 rounded-full",
-                d.tone === "short" ? "bg-destructive" : d.tone === "pending" ? "bg-amber-500" : "bg-transparent",
+                d.tone === "short" ? "bg-destructive" : d.tone === "pending" ? "bg-warning" : "bg-transparent",
                 on && d.tone && "ring-2 ring-primary-foreground",
               )}
             />

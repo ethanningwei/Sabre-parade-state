@@ -74,7 +74,7 @@ export function PhotoPicker({ onToken, keepLabel }: { onToken: (token: string | 
           </>
         ) : state.kind === "done" ? (
           <>
-            <CheckCircle2 className="size-4 text-emerald-600" /> Saved. Tap to use another
+            <CheckCircle2 className="size-4 text-success-foreground" /> Saved. Tap to use another
           </>
         ) : (
           <>

@@ -72,7 +72,7 @@ export function NamedList({ campName, men, initialPicked, send, coyText }: { cam
         hint={
           <>
             {send.title} · {send.due}
-            {send.sent && <span className="block font-medium text-emerald-700 dark:text-emerald-400">{send.sent}</span>}
+            {send.sent && <span className="block font-medium text-success-foreground">{send.sent}</span>}
           </>
         }
       />
@@ -139,7 +139,7 @@ function Row({ man, on, onToggle }: { man: StrengthMan; on: boolean; onToggle: (
           {man.rank} {man.name}
         </span>
         {warn && (
-          <span className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <span className="flex items-center gap-1 text-xs font-medium text-warning-foreground">
             <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">
               {warn} · {man.away ? (on ? "picked though away" : "away that day") : on ? "picked though on status" : "on status"}

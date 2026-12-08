@@ -8,8 +8,8 @@ import { enter } from "../ui";
 // sent and what's still short. Server-safe: used by the board and a request's page.
 
 const CHIP = {
-  OPEN: { label: "Open", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400", Icon: Hourglass },
-  FILLED: { label: "Filled", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400", Icon: CircleCheck },
+  OPEN: { label: "Open", cls: "bg-warning/15 text-warning-foreground", Icon: Hourglass },
+  FILLED: { label: "Filled", cls: "bg-success/15 text-success-foreground", Icon: CircleCheck },
   CLOSED: { label: "Closed", cls: "bg-muted text-muted-foreground", Icon: Ban },
   EXPIRED: { label: "Expired", cls: "bg-muted text-muted-foreground", Icon: TimerOff },
   OVER: { label: "Over", cls: "bg-muted text-muted-foreground", Icon: TimerOff },
@@ -62,7 +62,7 @@ export function RfSummary({ r, now, href, i = 0, children }: { r: RfRequestView;
           </>
         )}
       </dl>
-      <p className={`text-sm ${r.state === "OPEN" && !isOver(r, now) ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>{shortLine(r)}</p>
+      <p className={`text-sm ${r.state === "OPEN" && !isOver(r, now) ? "font-semibold text-warning-foreground" : "text-muted-foreground"}`}>{shortLine(r)}</p>
       <p className="text-xs text-muted-foreground">Asked by {r.raisedBy}</p>
     </>
   );

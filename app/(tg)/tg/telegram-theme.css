@@ -21,6 +21,9 @@
   --accent-foreground: var(--tg-theme-text-color);
   --destructive: var(--tg-theme-destructive-text-color);
   --ring: var(--tg-theme-link-color);
-  --border: color-mix(in oklab, var(--tg-theme-hint-color) 30%, transparent);
+  /* Telegram's own hairline between rows, where the client sends one */
+  --border: var(--tg-theme-section-separator-color, color-mix(in oklab, var(--tg-theme-hint-color) 30%, transparent));
+  /* a group's small heading (Group in components/tg/ui.tsx, .tg-section-title) */
+  --section-header: var(--tg-theme-section-header-text-color, var(--tg-theme-hint-color));
   --input: color-mix(in oklab, var(--tg-theme-hint-color) 40%, transparent);
 }

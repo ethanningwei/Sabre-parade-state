@@ -28,7 +28,7 @@ function Row({ s, photo, over = false }: { s: StatusItem; photo: boolean; over?:
           {s.voided && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Voided</span>}
           {photo && <FileText className="size-4 text-muted-foreground" aria-label="Paper attached" />}
         </span>
-        <span className={cn("flex items-center gap-1 text-[0.9375rem] tabular-nums", s.endsSoon ? "font-medium text-amber-700 dark:text-amber-400" : !over && "text-foreground")}>
+        <span className={cn("flex items-center gap-1 text-[0.9375rem] tabular-nums", s.endsSoon ? "font-medium text-warning-foreground" : !over && "text-foreground")}>
           {s.endsSoon && <Hourglass className="size-3.5 shrink-0" aria-hidden />}
           {when(s, over)}
         </span>
@@ -56,7 +56,7 @@ export function StatusesPanel({
 }) {
   return (
     <section className="tg-enter flex flex-col gap-1.5" style={enter(i)} aria-label="Statuses">
-      <h2 className="px-1 text-[0.8125rem] font-medium tracking-wide text-muted-foreground uppercase">Statuses · {live.length}</h2>
+      <h2 className="section-label tg-section-title px-1">Statuses · {live.length}</h2>
       <div className="relative overflow-hidden rounded-2xl bg-card pl-1">
         <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-medical" />
         <div className="tg-rows">

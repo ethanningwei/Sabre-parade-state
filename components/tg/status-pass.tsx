@@ -74,7 +74,7 @@ export function StatusPass({
           </span>
         )}
         {next?.state === "APPROVED" && next.deciderLabel && (
-          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Approved by {next.deciderLabel}</span>
+          <span className="text-xs font-medium text-success-foreground">Approved by {next.deciderLabel}</span>
         )}
       </span>
     </>

@@ -4,7 +4,7 @@ import Link from "next/link";
 /** One line of the changeover checklist: done (tick), still to do (amber), or nothing to do yet. */
 export function CheckRow({ href, state, title, hint }: { href?: string; state: "done" | "todo" | "info"; title: string; hint: string }) {
   const Icon = state === "done" ? CircleCheck : state === "todo" ? CircleAlert : CircleMinus;
-  const tone = state === "done" ? "text-present" : state === "todo" ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground";
+  const tone = state === "done" ? "text-present" : state === "todo" ? "text-warning-foreground" : "text-muted-foreground";
   const inner = (
     <>
       <Icon className={`size-[22px] shrink-0 ${tone}`} aria-hidden />
