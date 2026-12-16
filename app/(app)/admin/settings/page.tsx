@@ -2,6 +2,7 @@ import { AdminHeader } from "@/components/admin-header";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { requireAdminPage } from "@/lib/authz";
 import { currentCoy } from "@/lib/data/current";
+import { sendingBotSet } from "@/lib/telegram";
 
 export default async function SettingsPage() {
   const [, coyRow] = await Promise.all([requireAdminPage(), currentCoy()]);
@@ -12,7 +13,7 @@ export default async function SettingsPage() {
         displayName={coyRow.displayName}
         telegramChatId={coyRow.telegramChatId ?? ""}
         telegramThreadId={coyRow.telegramThreadId ?? ""}
-        tokenSet={Boolean(process.env.TELEGRAM_BOT_TOKEN)}
+        tokenSet={sendingBotSet()}
       />
     </div>
   );

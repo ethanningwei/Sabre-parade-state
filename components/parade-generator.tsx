@@ -49,12 +49,14 @@ export function ParadeGenerator({
   defaultCaa,
   initialIssues,
   isAdmin,
+  canSend,
   telegramReady,
   recentSends,
 }: {
   defaultCaa: { date: string; time: string };
   initialIssues: Issue[];
   isAdmin: boolean;
+  canSend: boolean;
   telegramReady: boolean;
   recentSends: Sent[];
 }) {
@@ -188,7 +190,7 @@ export function ParadeGenerator({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <CopyButton text={result.text} size="lg" className="h-11 flex-1" />
-            {isAdmin && (
+            {canSend && (
               <Button
                 size="lg"
                 variant="secondary"
@@ -200,6 +202,7 @@ export function ParadeGenerator({
               </Button>
             )}
           </div>
+          {canSend && !isAdmin && !telegramReady && <p className="text-xs text-muted-foreground">Telegram isn&apos;t set up yet. Tell an ASA.</p>}
           {isAdmin && !telegramReady && (
             <p className="text-xs text-muted-foreground">
               Telegram isn&apos;t set up yet. Add the chat ID in{" "}

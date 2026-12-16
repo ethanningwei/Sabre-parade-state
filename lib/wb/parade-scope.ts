@@ -2,9 +2,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { appSession } from "@/lib/db/schema";
-import { isEnabled } from "@/lib/flags";
+import { appSession, subunit } from "@/lib/db/schema";
+import { isEnabled, paradeOnly } from "@/lib/flags";
 import { passwordSignInEnabled, sentSessionTokens } from "@/lib/session";
+import { bootstrapAdminIds } from "@/lib/wb/admin-ids";
 import { wbAudit, wbGrant, wbMember, wbParadeSession } from "@/lib/wb/db/schema";
 import { reach, type GrantRow, type Reach } from "@/lib/wb/domain/access";
 
@@ -12,6 +13,8 @@ import { reach, type GrantRow, type Reach } from "@/lib/wb/domain/access";
 // from the Mini App's "Parade state" edits only the men in that member's
 // parade-state reach, so a GC of one camp can't correct another camp's. v1's
 // authz (getViewer) asks; nothing here runs with FEATURE_WHEREABOUTS off.
+// Parade-only mode has no grants: an ASA (WB_ADMIN_TELEGRAM_IDS) is v1's admin,
+// and anyone else the group let in edits every platoon but not the roster.
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
@@ -44,6 +47,7 @@ async function lastOpenedBy(userId: string): Promise<string | null> {
  * changes apply at once; an inactive member, or none, reaches nothing.
  */
 export async function paradeReach(userId: string): Promise<Reach | null> {
+  if (paradeOnly()) return paradeOnlyReach(userId);
   if (!isEnabled("WHEREABOUTS")) return null;
   let memberId = await openedBy(userId);
   if (!memberId) {
@@ -59,4 +63,14 @@ export async function paradeReach(userId: string): Promise<Reach | null> {
     .innerJoin(wbMember, eq(wbMember.id, wbGrant.memberId))
     .where(and(eq(wbGrant.memberId, memberId), eq(wbMember.active, true)));
   return reach({ grants }, "parade");
+}
+
+async function paradeOnlyReach(userId: string): Promise<Reach | null> {
+  const memberId = await openedBy(userId);
+  // not opened from Telegram: only the shared password, if there is one, gets here
+  if (!memberId) return passwordSignInEnabled() ? null : { subunitIds: [], campIds: [] };
+  const [m] = await db.select({ tg: wbMember.telegramUserId }).from(wbMember).where(eq(wbMember.id, memberId));
+  if (m && bootstrapAdminIds().includes(m.tg)) return "company";
+  const all = await db.select({ id: subunit.id }).from(subunit);
+  return { subunitIds: all.map((s) => s.id), campIds: [] };
 }

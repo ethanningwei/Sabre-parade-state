@@ -36,9 +36,9 @@ export function appUrl(): string {
   return url;
 }
 
-const isGroup = (ctx: Context) => ctx.chat?.type === "group" || ctx.chat?.type === "supergroup";
+export const isGroup = (ctx: Context) => ctx.chat?.type === "group" || ctx.chat?.type === "supergroup";
 /** The forum topic a message was sent in, if any. */
-const topicOf = (ctx: Context) => (ctx.msg?.is_topic_message ? (ctx.msg.message_thread_id ?? null) : null);
+export const topicOf = (ctx: Context) => (ctx.msg?.is_topic_message ? (ctx.msg.message_thread_id ?? null) : null);
 
 async function start(ctx: Context) {
   if (ctx.chat?.type === "private") {
@@ -54,7 +54,7 @@ async function start(ctx: Context) {
   });
 }
 
-async function whoami(ctx: Context) {
+export async function whoami(ctx: Context) {
   const lines = [`Chat id: ${ctx.chat?.id}`];
   const topic = topicOf(ctx);
   if (topic) lines.push(`Topic (thread) id: ${topic}`);

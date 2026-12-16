@@ -1,0 +1,35 @@
+# Parade-only mode
+
+The user, 2026-12-16: the full Sabre app is shelved for now (too much friction with current workflows), and only v1's parade state is wanted, as a Telegram Mini App. Attendance lives in the database, not the Google Sheets. Nothing else is deleted.
+
+**Status:** built 2026-12-16, off by default. The code is on `whereabouts` (the test copy) but the switch is not set there yet. Not on `main`: the user wants it tested first, so do not push `main` until they say so.
+
+## What it does
+`FEATURE_PARADE_ONLY=1` is a mode over all the other flags:
+- Every other `FEATURE_*` reads as off (`isEnabled`, `lib/flags.ts`): the Mini App's screens and actions, the evening cron, claims, and projection, so v1's attendance is editable again.
+- `/tg` and every old `/tg/…` address only sign in and open v1 (`components/tg/parade-only-entry.tsx`, `POST /api/parade/open`).
+- The same bot (`WB_BOT_TOKEN`) answers `/start`, `/parade` and `/whoami` only (`lib/wb/telegram/parade-only-bot.ts`), and it posts the parade state instead of `TELEGRAM_BOT_TOKEN`'s.
+- The coy's phase still applies, so a ROT parade state prints in ROT.
+
+## Who can do what
+| | How we know | Can |
+|---|---|---|
+| ASA | `WB_ADMIN_TELEGRAM_IDS` | everything in v1 |
+| GC | in a `PARADE_GROUP_IDS` Telegram group | edit any platoon, Extra/RF/SOL, generate, send; not the roster, structure or settings |
+| Anyone else | | refused |
+
+- Telegram is asked (`getChatMember`) each time the Mini App opens. A session lasts 24 hours, so someone who leaves the group is out within a day. Make the bot an **admin** of the group: Telegram only promises an answer about other people then.
+- If Telegram can't be asked, nobody but the ASAs gets in.
+- Changes are recorded under the roster name if the Telegram account was matched to the roster in the full app, else `TELEGRAM NAME (@USERNAME)`.
+- Switching the mode on or off signs everyone out (`passwordTag`, `lib/session.ts`).
+- With `APP_PASSWORD` set, the shared password still gives full access in a browser.
+
+## Switching it on
+1. Add the bot to the GC group as an admin, and send `/whoami@<bot>` there for the group's id.
+2. On Vercel set `FEATURE_PARADE_ONLY=1` and `PARADE_GROUP_IDS=<id>` (comma-separated for several), check `WB_ADMIN_TELEGRAM_IDS` has every ASA, and redeploy.
+3. `npm run wb:setup -- group` (the bot sees the group and is an admin), then `-- commands` and `-- menu`.
+4. Check the chat and topic in Admin › Coy settings. The sending bot must be in that chat.
+
+The database keeps whatever attendance it had: before a real cutover, import from the Sheet with `--with-absences` (README).
+
+**Going back:** remove `FEATURE_PARADE_ONLY`, redeploy, then run `-- commands` and `-- menu` again. Attendance edited meanwhile isn't in the full app's timeline, so with projection on it would be reconciled against older records: check Admin › Projection first.

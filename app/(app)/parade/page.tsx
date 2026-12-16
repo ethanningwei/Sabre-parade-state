@@ -1,11 +1,12 @@
 import { desc, eq, isNotNull } from "drizzle-orm";
 import { ParadeGenerator } from "@/components/parade-generator";
 import { SabreLock } from "@/components/sabre-lock";
-import { requireViewer } from "@/lib/authz";
+import { canSend, requireViewer } from "@/lib/authz";
 import { currentCoy, currentLocked, currentSnapshot } from "@/lib/data/current";
 import { db } from "@/lib/db";
 import { paradeState, user } from "@/lib/db/schema";
 import { currentCaa, validate } from "@/lib/parade";
+import { sendingBotSet } from "@/lib/telegram";
 
 export default async function ParadePage() {
   const caa = currentCaa();
@@ -34,7 +35,8 @@ export default async function ParadePage() {
       defaultCaa={caa}
       initialIssues={issues}
       isAdmin={viewer.role === "admin"}
-      telegramReady={Boolean(coyRow.telegramChatId && process.env.TELEGRAM_BOT_TOKEN)}
+      canSend={canSend(viewer)}
+      telegramReady={Boolean(coyRow.telegramChatId) && sendingBotSet()}
       recentSends={recentSends.map((s) => ({ caaDate: s.caaDate, caaTime: s.caaTime, sentAt: s.sentAt!.toISOString(), by: s.by }))}
     />
   );

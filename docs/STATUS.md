@@ -2,6 +2,7 @@
 
 **Start here.** This is the single source of truth for what exists, why it's that way, and where v2 picks up. Last updated **2026-09-30**, at the end of v1.
 
+- **Parade-only mode (2026-12-16):** the full Mini App is shelved; v1 on its own opens from Telegram with `FEATURE_PARADE_ONLY=1`. See [parade-only.md](parade-only.md).
 - **How to run, deploy and import:** see [README.md](../README.md).
 - **The original v1 plan:** see [v1-plan.md](v1-plan.md). It's kept for history, and parts of it were superseded (see *Decisions log*).
 - **The bot being replaced:** `legacy/paradestate.py`. Its guide lives with the ASAs and isn't in this repo.

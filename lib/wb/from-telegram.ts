@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { appSession } from "@/lib/db/schema";
-import { isEnabled } from "@/lib/flags";
+import { isEnabled, paradeOnly } from "@/lib/flags";
 import { SESSION_COOKIE, sentSessionTokens } from "@/lib/session";
 
 // Marks a v1 session started from the Mini App's "Parade state" tile, so v1's
@@ -31,14 +31,20 @@ export async function fromTelegram(): Promise<boolean> {
   return (await cookies()).get(FROM_TG_COOKIE)?.value === "1";
 }
 
+/** v1's layout in parade-only mode: is this inside Telegram, with nothing to go back to? */
+export async function paradeOnlyFromTelegram(): Promise<boolean> {
+  if (!paradeOnly()) return false;
+  return (await cookies()).get(FROM_TG_COOKIE)?.value === "1";
+}
+
 /**
- * v1's sign-out, after its own. A no-op with the flag off, so v1's response is
+ * v1's sign-out, after its own. A no-op with the Mini App off, so v1's response is
  * unchanged. For a session opened from the Mini App: every session the browser
  * holds ends, and both cookies are cleared the embedded way (v1's own plain
  * delete can't reach a partitioned cookie).
  */
 export async function forgetFromTelegram() {
-  if (!isEnabled("WHEREABOUTS")) return;
+  if (!isEnabled("WHEREABOUTS") && !paradeOnly()) return;
   const jar = await cookies();
   if (!jar.get(FROM_TG_COOKIE)) return;
   const tokens = await sentSessionTokens();

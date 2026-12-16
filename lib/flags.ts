@@ -7,11 +7,20 @@ import { connection } from "next/server";
 //   PROJECTION   whether the timeline writes into v1 absence/duty (Phase 6)
 //   CLAIMS       transport claims (Phase 7)
 //   CONDUCTS     conducts: set up, strengths into Commanders of N23 (docs/conducts-plan.md)
+// And one that isn't a feature but a mode, over all of them:
+//   PARADE_ONLY  the Mini App is v1's parade state and nothing else: every
+//                feature above reads as off (docs/parade-only.md)
 // Next-only (notFound, connection): pages, actions and route handlers use it.
 
 export type Feature = "WHEREABOUTS" | "PROJECTION" | "CLAIMS" | "CONDUCTS";
 
+/** Parade-state-only mode (the user, 2026-12-16): Telegram opens v1 directly, the rest of Sabre is off. */
+export function paradeOnly(): boolean {
+  return process.env.FEATURE_PARADE_ONLY === "1";
+}
+
 export function isEnabled(feature: Feature): boolean {
+  if (paradeOnly()) return false;
   return process.env[`FEATURE_${feature}`] === "1";
 }
 
@@ -27,6 +36,12 @@ export function requireFeature(feature: Feature = "WHEREABOUTS"): void {
 export async function requireFeaturePage(feature: Feature = "WHEREABOUTS"): Promise<void> {
   await connection();
   requireFeature(feature);
+}
+
+/** For the few pages that differ in parade-only mode: which mode, read at request time (as requireFeaturePage). */
+export async function paradeOnlyPage(): Promise<boolean> {
+  await connection();
+  return paradeOnly();
 }
 
 /**

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { camp, duty, person } from "@/lib/db/schema";
+import { paradeOnly } from "@/lib/flags";
 import { sessionUser } from "@/lib/session";
 import { paradeReach } from "@/lib/wb/parade-scope";
 
@@ -65,6 +66,17 @@ export async function actionViewer(): Promise<Viewer> {
 export async function actionAdmin(): Promise<Viewer> {
   const viewer = await actionViewer();
   if (viewer.role !== "admin") throw new ForbiddenError("Only admins can do that.");
+  return viewer;
+}
+
+/** Who may post the parade state to Telegram: admins, and in parade-only mode the GCs too. */
+export function canSend(viewer: Viewer): boolean {
+  return viewer.role === "admin" || (paradeOnly() && viewer.role === "guardcomm" && !!viewer.scope?.subunitIds.length);
+}
+
+export async function actionSender(): Promise<Viewer> {
+  const viewer = await actionViewer();
+  if (!canSend(viewer)) throw new ForbiddenError("Only admins can do that.");
   return viewer;
 }
 

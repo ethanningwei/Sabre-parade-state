@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { actionAdmin, actionViewer } from "@/lib/authz";
+import { actionSender, actionViewer } from "@/lib/authz";
 import { loadParade } from "@/lib/data/current";
 import { getCoy } from "@/lib/data/snapshot";
 import { db } from "@/lib/db";
@@ -40,7 +40,7 @@ export async function generateParadeState(caa: { date: string; time: string }) {
 
 export async function sendParadeState(paradeStateId: string) {
   return run(async () => {
-    const viewer = await actionAdmin();
+    const viewer = await actionSender();
     z.string().uuid().parse(paradeStateId);
     const [row] = await db
       .select({ ps: paradeState, coy })

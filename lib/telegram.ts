@@ -1,4 +1,5 @@
 import "server-only";
+import { paradeOnly } from "@/lib/flags";
 import { splitMessage } from "@/lib/parade";
 
 export class TelegramError extends Error {}
@@ -8,9 +9,16 @@ interface SendTarget {
   threadId: string | null;
 }
 
+/**
+ * The bot that posts the parade state: the old parade-state bot's, or in
+ * parade-only mode the Mini App's own, so that GCs deal with one bot.
+ */
+export const sendingBotVar = () => (paradeOnly() ? "WB_BOT_TOKEN" : "TELEGRAM_BOT_TOKEN");
+export const sendingBotSet = () => Boolean(process.env[sendingBotVar()]);
+
 async function call(method: string, body: Record<string, unknown>) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) throw new TelegramError("TELEGRAM_BOT_TOKEN is not set.");
+  const token = process.env[sendingBotVar()];
+  if (!token) throw new TelegramError(`${sendingBotVar()} is not set.`);
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },

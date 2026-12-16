@@ -116,7 +116,7 @@ describe("every whereabouts entry point is guarded", () => {
     expect(readFileSync(join(root, "lib/session.ts"), "utf8")).toMatch(/await forgetFromTelegram\(\);/);
 
     const helpers = readFileSync(join(root, "lib/wb/from-telegram.ts"), "utf8");
-    const readers = helpers.match(/^export async function (fromTelegram|forgetFromTelegram)\(\)[^{]*\{\n\s+if \(!isEnabled\("WHEREABOUTS"\)\) return/gm) ?? [];
+    const readers = helpers.match(/^export async function (fromTelegram|forgetFromTelegram)\(\)[^{]*\{\n\s+if \(!isEnabled\("WHEREABOUTS"\)(?: && !paradeOnly\(\))?\) return/gm) ?? [];
     expect(readers).toHaveLength(2);
     // the only setter is called from the guarded action's path
     expect(readFileSync(join(root, "lib/wb/actions/parade.ts"), "utf8")).toMatch(/requireFeature\(\);\n\s+return memberAction\(/);

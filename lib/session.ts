@@ -4,6 +4,7 @@ import { and, count, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
 import { appSession, loginFailure, user } from "@/lib/db/schema";
+import { paradeOnly } from "@/lib/flags";
 import { forgetFromTelegram } from "@/lib/wb/from-telegram";
 
 export const SESSION_COOKIE = "sabre_session";
@@ -19,9 +20,15 @@ function secret(): string {
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
-/** Changes whenever APP_PASSWORD changes, so old sessions stop working. */
+/**
+ * Changes whenever APP_PASSWORD changes, so old sessions stop working. Parade-only
+ * mode has its own tag: switching it on or off signs everyone out, so a session
+ * the full Mini App opened never counts as one whose group was checked.
+ */
 function passwordTag(): string {
-  return createHmac("sha256", secret()).update(process.env.APP_PASSWORD ?? "").digest("hex");
+  const hmac = createHmac("sha256", secret()).update(process.env.APP_PASSWORD ?? "");
+  if (paradeOnly()) hmac.update("\0parade-only");
+  return hmac.digest("hex");
 }
 
 /** With APP_PASSWORD unset, the shared-password sign-in is off: Telegram is the only way in. */
@@ -62,9 +69,9 @@ export async function recordFailure(ip: string) {
  * Find (case-insensitively) or create the user for a typed name, then start a session.
  * `embedded`: the cookie also works inside another site's frame (the Mini App on
  * Telegram Web). Only the Mini App's "Parade state" asks for it (FEATURE_WHEREABOUTS);
- * the password sign-in never does.
+ * the password sign-in never does. `seconds`: how long it lasts, if not SESSION_DAYS.
  */
-export async function startSession(name: string, { embedded = false } = {}) {
+export async function startSession(name: string, { embedded = false, seconds = SESSION_DAYS * 24 * 60 * 60 } = {}) {
   const [existing] = await db.select().from(user).where(sql`lower(${user.name}) = lower(${name})`);
   const userId = existing?.id ?? randomUUID();
   if (existing) {
@@ -76,7 +83,7 @@ export async function startSession(name: string, { embedded = false } = {}) {
   }
 
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + seconds * 1000);
   await db.insert(appSession).values({ tokenHash: sha256(token), userId, passwordTag: passwordTag(), expiresAt });
 
   (await cookies()).set(SESSION_COOKIE, token, {
@@ -126,5 +133,5 @@ export async function endSession() {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await db.delete(appSession).where(eq(appSession.tokenHash, sha256(token)));
   jar.delete(SESSION_COOKIE);
-  await forgetFromTelegram(); // the Mini App's "Back to Sabre" marker; nothing with FEATURE_WHEREABOUTS off
+  await forgetFromTelegram(); // the Mini App's marker and embedded cookies; nothing when no Mini App is on
 }

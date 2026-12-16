@@ -1,10 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { Api } from "grammy";
-import { featureOff, isEnabled } from "@/lib/flags";
+import { featureOff, isEnabled, paradeOnly } from "@/lib/flags";
 import { eveningRound } from "@/lib/wb/evening";
 import { claimSheet } from "@/lib/wb/sheets";
 import { diffNow } from "@/lib/wb/projection-admin";
 import { ALLOWED_UPDATES, GROUP_COMMANDS, privateCommands } from "@/lib/wb/telegram/commands";
+import { paradeGroupIds } from "@/lib/wb/parade-only";
+import { PARADE_ONLY_COMMANDS } from "@/lib/wb/telegram/parade-only-bot";
 import { miniAppUrl } from "@/lib/wb/telegram/links";
 import { courierOf } from "@/lib/wb/telegram/courier";
 
@@ -21,8 +23,12 @@ import { courierOf } from "@/lib/wb/telegram/courier";
 //             whatever FEATURE_PROJECTION says)
 //   claims    can this deployment reach the OC's claim sheet? (read-only: the
 //             service account signs in, the tabs, the columns Sabre writes)
+//   group     parade-only mode: can the bot see each PARADE_GROUP_IDS group, and
+//             is it an admin there? (read-only; without it Telegram may not say who's in)
+// In parade-only mode: status, webhook, menu, commands and group only.
 export async function POST(request: Request): Promise<Response> {
-  const off = featureOff();
+  const only = paradeOnly();
+  const off = only ? null : featureOff();
   if (off) return off;
 
   const secret = process.env.WB_WEBHOOK_SECRET;
@@ -35,9 +41,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!token) return Response.json({ error: "WB_BOT_TOKEN is not set on this deployment" }, { status: 400 });
   const base = process.env.WB_APP_URL ?? `https://${new URL(request.url).host}`;
 
+  const action = new URL(request.url).searchParams.get("action") ?? "status";
+  if ((only ? ["evening", "diff", "claims"] : ["group"]).includes(action)) {
+    return Response.json({ error: `${action} isn't available ${only ? "in" : "outside"} parade-only mode` }, { status: 400 });
+  }
+
   const api = new Api(token);
   try {
-    switch (new URL(request.url).searchParams.get("action") ?? "status") {
+    switch (action) {
       case "webhook":
         await api.setWebhook(`${base.replace(/\/+$/, "")}/api/wb/telegram`, {
           secret_token: secret,
@@ -46,12 +57,26 @@ export async function POST(request: Request): Promise<Response> {
         });
         break;
       case "menu":
-        await api.setChatMenuButton({ menu_button: { type: "web_app", text: "Open Sabre", web_app: { url: miniAppUrl(base) } } });
+        await api.setChatMenuButton({ menu_button: { type: "web_app", text: only ? "Parade state" : "Open Sabre", web_app: { url: miniAppUrl(base) } } });
         break;
       case "commands":
-        await api.setMyCommands(privateCommands(isEnabled("CLAIMS")), { scope: { type: "all_private_chats" } });
-        await api.setMyCommands(GROUP_COMMANDS, { scope: { type: "all_group_chats" } });
+        await api.setMyCommands(only ? PARADE_ONLY_COMMANDS : privateCommands(isEnabled("CLAIMS")), { scope: { type: "all_private_chats" } });
+        await api.setMyCommands(only ? PARADE_ONLY_COMMANDS : GROUP_COMMANDS, { scope: { type: "all_group_chats" } });
         break;
+      case "group": {
+        const me = await api.getMe();
+        const groups = await Promise.all(
+          paradeGroupIds().map(async (id) => {
+            try {
+              const [chat, self] = await Promise.all([api.getChat(id), api.getChatMember(id, me.id)]);
+              return { id, title: chat.title ?? null, botIsAdmin: self.status === "administrator" };
+            } catch (e) {
+              return { id, error: e instanceof Error ? e.message : String(e) };
+            }
+          }),
+        );
+        return Response.json({ bot: `@${me.username}`, groups });
+      }
       case "evening": {
         const me = await api.getMe();
         return Response.json(await eveningRound(courierOf({ api, botUsername: me.username }), new Date(), { force: true }));
@@ -70,10 +95,11 @@ export async function POST(request: Request): Promise<Response> {
       case "status":
         break;
       default:
-        return Response.json({ error: "action must be status, webhook, menu, commands, evening, diff or claims" }, { status: 400 });
+        return Response.json({ error: "action must be status, webhook, menu, commands, evening, diff, claims or group" }, { status: 400 });
     }
     const [me, hook, menu] = await Promise.all([api.getMe(), api.getWebhookInfo(), api.getChatMenuButton()]);
     return Response.json({
+      mode: only ? "parade state only" : "full",
       bot: `@${me.username}`,
       privacyMode: !me.can_read_all_group_messages,
       appUrl: miniAppUrl(base),

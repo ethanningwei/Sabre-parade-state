@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { v1BackLeaves } from "@/lib/wb/domain/parade-links";
 import { useTapHaptics } from "./use-tap-haptics";
+import { useTelegramTheme } from "./use-telegram-theme";
 import { webApp } from "./webapp";
 
 // Telegram's chrome on the v1 web app, for a session started by the Mini App's
@@ -29,28 +30,7 @@ export function BackToSabre() {
   const onError = useCallback(() => setInTelegram(false), []);
   const pathname = usePathname();
   useTapHaptics(!!inTelegram);
-
-  useEffect(() => {
-    const app = webApp();
-    if (!inTelegram || !app) return;
-    app.ready();
-    const root = document.documentElement;
-    const apply = () => {
-      root.classList.add("tg-themed");
-      root.classList.toggle("dark", app.colorScheme === "dark");
-      // Telegram's header and overscroll match v1's page, the Mini App's (--page)
-      if (app.isVersionAtLeast?.("6.1")) {
-        app.setHeaderColor?.("secondary_bg_color");
-        app.setBackgroundColor?.("secondary_bg_color");
-      }
-    };
-    apply();
-    app.onEvent("themeChanged", apply);
-    return () => {
-      app.offEvent("themeChanged", apply);
-      root.classList.remove("tg-themed");
-    };
-  }, [inTelegram]);
+  useTelegramTheme(!!inTelegram);
 
   useEffect(() => {
     const app = webApp();

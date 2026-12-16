@@ -7,6 +7,7 @@ import { cache } from "react";
 import { ForbiddenError } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { wbGrant, wbMember } from "@/lib/wb/db/schema";
+import { bootstrapAdminIds } from "@/lib/wb/admin-ids";
 import { wbAudit } from "@/lib/wb/audit";
 import { screens, type GrantRow, type Screen } from "@/lib/wb/domain/access";
 import { isWaiting } from "@/lib/wb/domain/roster-flow";
@@ -127,20 +128,13 @@ export function verifySession(
 // ------------------------------------------------------------------ grants
 
 export type { GrantRow } from "@/lib/wb/domain/access";
-
-/** WB_ADMIN_TELEGRAM_IDS: comma-separated Telegram user ids that are always ADMIN. */
-export function bootstrapAdminIds(): number[] {
-  return (process.env.WB_ADMIN_TELEGRAM_IDS ?? "")
-    .split(",")
-    .map((s) => Number(s.trim()))
-    .filter((n) => Number.isSafeInteger(n) && n > 0);
-}
+export { bootstrapAdminIds };
 
 // ------------------------------------------------------------------ server side
 
 export type Member = typeof wbMember.$inferSelect & { grants: GrantRow[] };
 
-const tgDisplayName = (u: TgUser) => [u.first_name, u.last_name].filter(Boolean).join(" ").slice(0, 100);
+export const tgDisplayName = (u: TgUser) => [u.first_name, u.last_name].filter(Boolean).join(" ").slice(0, 100);
 
 /**
  * Called by POST /api/wb/auth with verified initData: find or create the
