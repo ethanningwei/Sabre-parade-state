@@ -6,7 +6,8 @@ import { and, eq, isNull, like } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeCoy } from "@/lib/data/write-coy";
 import { db } from "@/lib/db";
-import { absence, appSession, camp, coy, paradeState, person, user } from "@/lib/db/schema";
+import { absence, appSession, auditLog, camp, coy, paradeState, person, user } from "@/lib/db/schema";
+import { sgtToInstant } from "@/lib/parade/time";
 import { wbAudit, wbGrant, wbMember, wbSetting } from "@/lib/wb/db/schema";
 import { exampleSnapshot } from "../fixtures/example-snapshot";
 import { signInitData, TEST_BOT_TOKEN, tgUser } from "./helpers";
@@ -41,6 +42,9 @@ const { setStatus } = await import("@/lib/actions/attendance");
 const { savePerson, removePerson, updateCoySettings } = await import("@/lib/actions/admin");
 const { generateParadeState, sendParadeState } = await import("@/lib/actions/parade");
 const { projectionLive } = await import("@/lib/wb/projection");
+const { endStayouts, isStayout, stayoutEnds } = await import("@/lib/wb/parade-stayouts");
+const { loadParade } = await import("@/lib/data/current");
+const { getCoy } = await import("@/lib/data/snapshot");
 const { createParadeOnlyBot } = await import("@/lib/wb/telegram/parade-only-bot");
 
 const GROUP = -100777;
@@ -393,5 +397,75 @@ describe("setup", () => {
     await run("commands");
     const lists = calls.filter((c) => c.method === "setMyCommands").map((c) => (c.body.commands as { command: string }[]).map((x) => x.command));
     expect(lists).toEqual([["parade", "whoami"], ["parade", "whoami"]]);
+  });
+});
+
+describe("stay-outs end by themselves", () => {
+  const at = (date: string, time: string) => sgtToInstant({ date, time });
+  const none = { startDate: null, startTime: null, endDate: null, endTime: null };
+  const row = (id: string) => db.select().from(absence).where(eq(absence.id, id)).then((r) => r[0]);
+  /** his only open absence, saved at `saved` */
+  const put = async (otherReason: string, saved: Date, more: Partial<typeof absence.$inferInsert> = {}) => {
+    await db.delete(absence).where(eq(absence.personId, someone.id));
+    const [a] = await db.insert(absence).values({ personId: someone.id, type: "OTHERS", otherReason, createdAt: saved, ...more }).returning();
+    return a;
+  };
+
+  it("knows a stay-out however it's typed, and nothing else", () => {
+    for (const r of ["STAYOUT", "STAY OUT", "Stay out", " stay-out ", "STAYOUT."]) expect(isStayout({ type: "OTHERS", otherReason: r }), r).toBe(true);
+    for (const r of ["", "STAY IN", "STAYOUT TILL 201226", "RF SLR", "COMPASSIONATE LEAVE"]) expect(isStayout({ type: "OTHERS", otherReason: r }), r).toBe(false);
+    expect(isStayout({ type: "OFF", otherReason: "STAYOUT" })).toBe(false);
+  });
+
+  it("is over at 0600 the morning after it was saved", () => {
+    expect(stayoutEnds(none, at("2026-12-16", "2130"))).toEqual(at("2026-12-17", "0600"));
+    expect(stayoutEnds(none, at("2026-12-16", "0700"))).toEqual(at("2026-12-17", "0600")); // put in early
+    expect(stayoutEnds(none, at("2026-12-17", "0130"))).toEqual(at("2026-12-17", "0600")); // put in late
+    expect(stayoutEnds(none, at("2026-12-17", "0600"))).toEqual(at("2026-12-18", "0600"));
+    expect(stayoutEnds(none, at("2026-12-31", "2200"))).toEqual(at("2027-01-01", "0600"));
+  });
+
+  it("goes by the dates when they're typed", () => {
+    const saved = at("2026-12-16", "2000");
+    expect(stayoutEnds({ ...none, startDate: "2026-12-18" }, saved)).toEqual(at("2026-12-19", "0600"));
+    expect(stayoutEnds({ ...none, startDate: "2026-12-10" }, saved)).toEqual(at("2026-12-17", "0600"));
+    expect(stayoutEnds({ ...none, startDate: "2026-12-16", endDate: "2026-12-20" }, saved)).toEqual(at("2026-12-21", "0000"));
+    expect(stayoutEnds({ ...none, startDate: "2026-12-16", endDate: "2026-12-20", endTime: "0600" }, saved)).toEqual(at("2026-12-20", "0600"));
+  });
+
+  it("marks him present once, keeps the history, and leaves other reasons", async () => {
+    const a = await put("STAY OUT", at("2026-12-16", "2130"));
+    expect(await endStayouts(at("2026-12-17", "0559"))).toBe(0);
+    expect((await row(a.id)).closedAt).toBeNull();
+    // two people open it at the same moment
+    const both = await Promise.all([endStayouts(at("2026-12-17", "0600")), endStayouts(at("2026-12-17", "0600"))]);
+    expect(both[0] + both[1]).toBe(1);
+    expect(await row(a.id)).toMatchObject({ closedAt: at("2026-12-17", "0600"), closedBy: null, otherReason: "STAY OUT" });
+    expect(await db.select().from(auditLog).where(eq(auditLog.entityId, a.id))).toMatchObject([{ action: "stayout-over", userId: null }]);
+
+    const rf = await put("RF SLR", at("2026-12-01", "2130"));
+    expect(await endStayouts(at("2026-12-17", "0600"))).toBe(0);
+    expect((await row(rf.id)).closedAt).toBeNull();
+  });
+
+  it("an old absence changed to STAYOUT tonight lasts tonight", async () => {
+    const a = await put("STAYOUT", at("2026-12-01", "0900"));
+    await db.insert(auditLog).values({ action: "update-absence", entity: "absence", entityId: a.id, at: at("2026-12-16", "2130") });
+    expect(await endStayouts(at("2026-12-16", "2200"))).toBe(0);
+    expect(await endStayouts(at("2026-12-17", "0600"))).toBe(1);
+  });
+
+  it("happens when the parade state is read, in this mode only", async () => {
+    await openAs(GC);
+    const a = await put("STAYOUT", at("2026-12-01", "2130"));
+    setMode(false);
+    vi.stubEnv("FEATURE_PROJECTION", "");
+    await loadParade(await getCoy());
+    expect((await row(a.id)).closedAt).toBeNull();
+    vi.stubEnv("FEATURE_PROJECTION", "1");
+    setMode(true);
+    const { snapshot } = await loadParade(await getCoy());
+    expect((await row(a.id)).closedAt).not.toBeNull();
+    expect(snapshot.subunits.flatMap((s) => s.camps.flatMap((c) => c.people)).find((p) => p.id === someone.id)!.absence).toBeNull();
   });
 });

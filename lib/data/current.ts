@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { endStayoutsQuietly } from "@/lib/wb/parade-stayouts";
 import { projectionLive, syncQuietly } from "@/lib/wb/projection";
 import { paradeView, type ParadeView } from "@/lib/wb/rot-parade";
 import { getCoy, loadSnapshot, type CoyRow } from "./snapshot";
@@ -8,11 +9,14 @@ import { getCoy, loadSnapshot, type CoyRow } from "./snapshot";
 // whereabouts timeline is synced into the absences and duties first (a no-op
 // when it's off: no queries at all). In ROT (FEATURE_WHEREABOUTS), the view
 // is ROT's: platoons and sections, the Vigilance camps left out
-// (lib/wb/rot-parade.ts; v1 exactly when off).
+// (lib/wb/rot-parade.ts; v1 exactly when off). In parade-only mode, stay-outs
+// whose night has passed are marked present first instead.
+
+const bringUpToDate = () => Promise.all([syncQuietly(), endStayoutsQuietly()]);
 
 /** Fresh, for a server action: synced, then the coy's snapshot in its phase's view. */
 export async function loadParade(coyRow: CoyRow): Promise<ParadeView> {
-  await syncQuietly();
+  await bringUpToDate();
   return paradeView(coyRow.id, await loadSnapshot(coyRow));
 }
 
@@ -22,7 +26,7 @@ export async function loadParade(coyRow: CoyRow): Promise<ParadeView> {
 export const currentCoy = cache(getCoy);
 /** v1's snapshot as stored (every camp, Vigilance's shape), synced once per request: the parade state and the Mini App's forecast share it. */
 export const syncedSnapshot = cache(async () => {
-  await syncQuietly();
+  await bringUpToDate();
   return loadSnapshot(await currentCoy());
 });
 export const currentParade = cache(async () => paradeView((await currentCoy()).id, await syncedSnapshot()));

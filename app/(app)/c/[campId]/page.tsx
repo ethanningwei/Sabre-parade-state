@@ -5,6 +5,7 @@ import { CampRoster } from "@/components/camp-roster";
 import { SabreLock } from "@/components/sabre-lock";
 import { canEditCamp, requireViewer } from "@/lib/authz";
 import { getReasonSuggestions } from "@/lib/data/reasons";
+import { paradeOnlyPage } from "@/lib/flags";
 import { currentLocked, currentSnapshot } from "@/lib/data/current";
 import { computeCoy, currentCaa, validate } from "@/lib/parade";
 import { strengthOf } from "@/lib/status";
@@ -13,7 +14,7 @@ import { sabreLinksForCamp } from "@/lib/wb/v1-links";
 export default async function CampPage({ params, searchParams }: PageProps<"/c/[campId]">) {
   const { campId } = await params;
   const { person } = await searchParams;
-  const [viewer, snapshot, reasons, locked] = await Promise.all([requireViewer(), currentSnapshot(), getReasonSuggestions(), currentLocked()]);
+  const [viewer, snapshot, reasons, locked, only] = await Promise.all([requireViewer(), currentSnapshot(), getReasonSuggestions(), currentLocked(), paradeOnlyPage()]);
   const caa = currentCaa();
 
   const sub = computeCoy(snapshot).subunits.find((s) => s.camps.some((c) => c.camp.id === campId));
@@ -60,6 +61,7 @@ export default async function CampPage({ params, searchParams }: PageProps<"/c/[
         today={caa.date}
         openPersonId={typeof person === "string" ? person : null}
         sabreHistory={!!sabre?.history}
+        backButton={!only}
       />
     </div>
   );

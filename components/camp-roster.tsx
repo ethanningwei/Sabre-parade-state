@@ -40,6 +40,7 @@ export function CampRoster({
   today,
   openPersonId,
   sabreHistory = false,
+  backButton = true,
 }: {
   camp: { id: string; name: string; onShift: boolean };
   isHq: boolean;
@@ -55,6 +56,8 @@ export function CampRoster({
   openPersonId: string | null;
   /** opened from the Mini App by someone who may see these men's records there */
   sabreHistory?: boolean;
+  /** the one-tap Back on overdue men; off in parade-only mode */
+  backButton?: boolean;
 }) {
   // an off-shift team isn't printed or counted, so it's locked
   const editable = canEdit && camp.onShift;
@@ -224,7 +227,7 @@ export function CampRoster({
                 </div>
                 <StatusChip status={camp.onShift ? (p.absence?.type ?? "PRESENT") : "OFFSHIFT"} overdue={overdue} />
               </button>
-              {overdue && editable && !selecting && (
+              {backButton && overdue && editable && !selecting && (
                 <Button size="sm" variant="outline" disabled={pending} onClick={() => markPresent([p.id])}>
                   Back
                 </Button>
