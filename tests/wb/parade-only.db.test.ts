@@ -45,6 +45,9 @@ const { projectionLive } = await import("@/lib/wb/projection");
 const { endStayouts, isStayout, stayoutEnds } = await import("@/lib/wb/parade-stayouts");
 const { loadParade } = await import("@/lib/data/current");
 const { getCoy } = await import("@/lib/data/snapshot");
+const { linkTelegramAccount } = await import("@/lib/actions/accounts");
+const { paradeAccounts } = await import("@/lib/wb/parade-accounts");
+const { CHANGES_PER_PAGE, loadChanges } = await import("@/lib/data/changes");
 const { createParadeOnlyBot } = await import("@/lib/wb/telegram/parade-only-bot");
 
 const GROUP = -100777;
@@ -467,5 +470,108 @@ describe("stay-outs end by themselves", () => {
     const { snapshot } = await loadParade(await getCoy());
     expect((await row(a.id)).closedAt).not.toBeNull();
     expect(snapshot.subunits.flatMap((s) => s.camps.flatMap((c) => c.people)).find((p) => p.id === someone.id)!.absence).toBeNull();
+  });
+});
+
+describe("Telegram accounts and Recent changes", () => {
+  const memberOf = (tg: number) => db.select().from(wbMember).where(eq(wbMember.telegramUserId, tg)).then((r) => r[0]);
+  const roster = () => `${someone.rank} ${someone.name}`.toUpperCase();
+  const me = async () => (await getViewer())!.name;
+  beforeEach(async () => {
+    if (!reachable) return;
+    await db.delete(auditLog);
+    await db.delete(absence).where(eq(absence.personId, someone.id));
+    await db.delete(user).where(like(user.name, "ZZPO%"));
+    await db.delete(user).where(eq(user.name, roster()));
+  });
+
+  it("an ASA links a GC: his name changes now, for what he did before too", async () => {
+    await openAs(GC, "ZZPO Gc", { username: "zzgc" });
+    expect(await me()).toBe("ZZPO GC (@ZZGC)");
+    await setStatus({ personIds: [someone.id], status: "MC", startDate: "2026-12-16", endDate: "2026-12-18" });
+    const gc = new Map(jar);
+    const { id } = await memberOf(GC);
+
+    await openAs(ADMIN);
+    expect((await paradeAccounts()).find((a) => a.memberId === id)).toMatchObject({ telegram: "ZZPO Gc (@zzgc)", person: null, isAsa: false });
+    expect(await linkTelegramAccount({ memberId: id, personId: someone.id })).toEqual({ ok: true, data: { name: roster(), now: true } });
+
+    const { changes } = await loadChanges({});
+    expect(changes.map((c) => [c.by, c.what])).toEqual([
+      ["ZZPO 7001 (TG 7001)", `Linked to ${someone.rank} ${someone.name}`],
+      [roster(), "Present → MC · 161226 – 181226"],
+    ]);
+    // the session he already has
+    jar.clear();
+    for (const [k, v] of gc) jar.set(k, v);
+    expect(await me()).toBe(roster());
+    // and the next
+    await openAs(GC, "ZZPO Gc", { username: "zzgc" });
+    expect(await me()).toBe(roster());
+    expect((await getViewer())!.role).toBe("guardcomm"); // a name, not a right
+  });
+
+  it("a wrong link can be put right, and unlinking gives him his Telegram name back", async () => {
+    await openAs(GC, "ZZPO Gc", { username: "zzgc" });
+    const { id } = await memberOf(GC);
+    await openAs(ADMIN);
+    await linkTelegramAccount({ memberId: id, personId: someone.id });
+    expect(await linkTelegramAccount({ memberId: id, personId: null })).toMatchObject({ data: { name: "ZZPO GC (@ZZGC)", now: true } });
+    expect(await db.select().from(user).where(eq(user.name, roster()))).toEqual([]);
+    expect((await memberOf(GC)).personId).toBeNull();
+  });
+
+  it("one account per man", async () => {
+    await openAs(GC, "ZZPO Gc");
+    await openAs(ADMIN);
+    const [gc, asa] = [await memberOf(GC), await memberOf(ADMIN)];
+    await linkTelegramAccount({ memberId: gc.id, personId: someone.id });
+    expect(await linkTelegramAccount({ memberId: asa.id, personId: someone.id })).toMatchObject({ ok: false, error: expect.stringContaining("already linked to ZZPO Gc (TG 7002)") });
+    expect((await memberOf(ADMIN)).personId).toBeNull();
+  });
+
+  it("a name already in use isn't taken over: his from the next opening", async () => {
+    await db.insert(user).values({ id: "zzpo-old", name: roster() });
+    await openAs(GC, "ZZPO Gc");
+    const { id } = await memberOf(GC);
+    await openAs(ADMIN);
+    expect(await linkTelegramAccount({ memberId: id, personId: someone.id })).toMatchObject({ data: { now: false } });
+    expect(await db.select().from(user).where(like(user.name, "ZZPO GC%"))).toHaveLength(1);
+    await openAs(GC, "ZZPO Gc");
+    expect((await getViewer())!.id).toBe("zzpo-old");
+    // unlinked again, the history under that name stays with that name
+    await openAs(ADMIN);
+    expect(await linkTelegramAccount({ memberId: id, personId: null })).toMatchObject({ data: { now: false } });
+    expect(await db.select({ name: user.name }).from(user).where(eq(user.id, "zzpo-old"))).toEqual([{ name: roster() }]);
+  });
+
+  it("only ASAs, and only to someone on the roster", async () => {
+    await openAs(GC);
+    const { id } = await memberOf(GC);
+    expect((await linkTelegramAccount({ memberId: id, personId: someone.id })).ok).toBe(false);
+    expect((await memberOf(GC)).personId).toBeNull();
+    await openAs(ADMIN);
+    expect((await linkTelegramAccount({ memberId: id, personId: crypto.randomUUID() })).ok).toBe(false);
+  });
+
+  it("searches by who, whom and camp, taking % and _ as typed", async () => {
+    await openAs(GC, "ZZPO Gc");
+    await setStatus({ personIds: [someone.id], status: "MC", startDate: "2026-12-16", endDate: "2026-12-18" });
+    const [c] = await db.select().from(camp).where(eq(camp.id, someone.campId));
+    const n = async (q: string) => (await loadChanges({ q })).changes.length;
+    expect(await n("zzpo gc")).toBe(1);
+    expect(await n(`${someone.rank} ${someone.name}`.toLowerCase())).toBe(1);
+    expect(await n(c.name)).toBe(1);
+    expect(await n("%")).toBe(0);
+    expect(await n("_")).toBe(0);
+    expect(await n("nobody at all")).toBe(0);
+  });
+
+  it("pages don't repeat or skip rows written at the same moment", async () => {
+    const at = new Date("2026-12-17T01:00:00Z");
+    await db.insert(auditLog).values(Array.from({ length: CHANGES_PER_PAGE + 5 }, () => ({ action: "shift-on", entity: "camp", entityId: someone.campId, at })));
+    const [one, two] = [await loadChanges({}), await loadChanges({ page: 2 })];
+    expect([one.changes.length, one.more, two.changes.length, two.more]).toEqual([CHANGES_PER_PAGE, true, 5, false]);
+    expect(new Set([...one.changes, ...two.changes].map((c) => c.id)).size).toBe(CHANGES_PER_PAGE + 5);
   });
 });

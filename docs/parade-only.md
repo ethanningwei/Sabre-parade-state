@@ -22,7 +22,8 @@ The user, 2026-12-16: the full Sabre app is shelved for now (too much friction w
 
 - Telegram is asked (`getChatMember`) each time the Mini App opens. A session lasts 24 hours, so someone who leaves the group is out within a day. Make the bot an **admin** of the group: Telegram only promises an answer about other people then.
 - If Telegram can't be asked, nobody but the ASAs gets in.
-- Changes are recorded under the roster name if the Telegram account was matched to the roster in the full app, else `TELEGRAM NAME (@USERNAME)`.
+- Changes are recorded under the roster name if the Telegram account is linked to the roster, else `TELEGRAM NAME (@USERNAME)`. An ASA links accounts in **Admin › Telegram accounts** (`lib/wb/parade-accounts.ts`; accounts registered in the full app are linked already). Linking only names him, it gives no rights. What he did under his Telegram name moves to the new name, and back if unlinked; a name that already has history of its own is never renamed.
+- **Admin › Recent changes** shows `audit_log` in words, newest first, with a search by name or camp (`lib/data/changes.ts`, `lib/change-text.ts`; a new audit action needs a line there). Who generated and sent a parade state is in History. Both screens are for ASAs, and only exist in this mode.
 - Switching the mode on or off signs everyone out (`passwordTag`, `lib/session.ts`).
 - With `APP_PASSWORD` set, the shared password still gives full access in a browser.
 

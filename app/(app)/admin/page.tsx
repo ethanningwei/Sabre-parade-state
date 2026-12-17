@@ -1,6 +1,7 @@
-import { Building2, ChevronRight, MessageSquare, Users } from "lucide-react";
+import { Building2, ChevronRight, History, Link2, MessageSquare, Users } from "lucide-react";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/authz";
+import { paradeOnlyPage } from "@/lib/flags";
 
 export default async function AdminPage() {
   await requireAdminPage();
@@ -9,6 +10,13 @@ export default async function AdminPage() {
     { href: "/admin/people", icon: Users, title: "People", desc: "Add, edit, move or remove people on the roster" },
     { href: "/admin/structure", icon: Building2, title: "Structure", desc: "Subunits and camps, their names and order" },
     { href: "/admin/settings", icon: MessageSquare, title: "Coy settings", desc: "Display name and the Telegram chat" },
+    // the full app has its own accounts and log, in the Mini App
+    ...((await paradeOnlyPage())
+      ? [
+          { href: "/admin/accounts", icon: Link2, title: "Telegram accounts", desc: "Link each account to a name on the roster" },
+          { href: "/admin/changes", icon: History, title: "Recent changes", desc: "Who changed what, and when" },
+        ]
+      : []),
   ];
 
   return (

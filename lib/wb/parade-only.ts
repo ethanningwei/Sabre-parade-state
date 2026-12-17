@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { Api, GrammyError } from "grammy";
 import { cookies } from "next/headers";
+import type { Tx } from "@/lib/core/audit";
 import { db } from "@/lib/db";
 import { appSession, person, user } from "@/lib/db/schema";
 import { SESSION_COOKIE, startSession } from "@/lib/session";
@@ -55,15 +56,19 @@ export async function inParadeGroup(api: Api, userId: number): Promise<Membershi
 
 const NAME_MAX = 60;
 
+/** A Telegram account in words: its name, and the @username (or id) that can't be borrowed. */
+export const accountLabel = (m: Pick<typeof wbMember.$inferSelect, "tgName" | "tgUsername" | "telegramUserId">) =>
+  `${m.tgName.trim()} ${m.tgUsername ? `(@${m.tgUsername})` : `(TG ${m.telegramUserId})`}`.trim();
+
 /**
  * The name his changes are recorded under: RANK NAME if his Telegram account
  * was matched to the roster, else his Telegram name with his @username (or id),
  * which he can't borrow from someone else as he could a display name.
  */
-async function nameOf(m: typeof wbMember.$inferSelect): Promise<string> {
+export async function nameOf(m: typeof wbMember.$inferSelect, tx: Tx | typeof db = db): Promise<string> {
   const tidy = (s: string) => s.trim().replace(/\s+/g, " ").toUpperCase();
   if (m.personId) {
-    const [p] = await db.select({ rank: person.rank, name: person.name }).from(person).where(eq(person.id, m.personId));
+    const [p] = await tx.select({ rank: person.rank, name: person.name }).from(person).where(eq(person.id, m.personId));
     if (p) return tidy(`${p.rank} ${p.name}`).slice(0, NAME_MAX);
   }
   const tag = tidy(m.tgUsername ? `(@${m.tgUsername})` : `(TG ${m.telegramUserId})`);
