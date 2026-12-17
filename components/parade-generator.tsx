@@ -112,6 +112,10 @@ export function ParadeGenerator({
     });
   }
 
+  // one solid button at a time: Generate, then Send (or Copy, for who can't send); outline once sent
+  const sent = !!result && sentStamp?.id === result.id;
+  const sendReady = canSend && telegramReady;
+
   // group issues by where they are
   const groups: { scope: string; items: Issue[] }[] = [];
   for (const i of issues) {
@@ -140,7 +144,7 @@ export function ParadeGenerator({
         </div>
       </div>
 
-      <Button size="lg" onClick={generate} disabled={generating || !date || !time}>
+      <Button size="lg" variant={result ? "outline" : "default"} onClick={generate} disabled={generating || !date || !time}>
         {generating ? <Loader2 className="animate-spin" /> : result ? <RefreshCw /> : null}
         {result ? "Regenerate" : "Generate parade state"}
       </Button>
@@ -179,7 +183,7 @@ export function ParadeGenerator({
 
       {result && (
         <section className="flex flex-col gap-3">
-          {sentStamp?.id === result.id && (
+          {sent && sentStamp && (
             <div role="status" className="stamp-in flex flex-col items-center gap-1 rounded-2xl bg-card px-4 py-6 text-center">
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-present" aria-hidden>
                 <circle cx="12" cy="12" r="10" opacity=".3" />
@@ -190,11 +194,11 @@ export function ParadeGenerator({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <CopyButton text={result.text} size="lg" className="h-11 flex-1" />
+            <CopyButton text={result.text} size="lg" variant={sendReady ? "outline" : "default"} className="h-11 flex-1" />
             {canSend && (
               <Button
                 size="lg"
-                variant="secondary"
+                variant={sendReady && !sent ? "default" : "outline"}
                 className="h-11 flex-1"
                 disabled={!telegramReady || sending}
                 onClick={() => setConfirming(true)}
