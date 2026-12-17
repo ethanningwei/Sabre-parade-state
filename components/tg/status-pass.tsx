@@ -6,7 +6,6 @@ import type { WbRecordKind } from "@/lib/wb/domain/rules";
 import { WEEKDAY_NAMES, weekdayOf } from "@/lib/wb/domain/shifts";
 import { dayMonthYear } from "@/lib/wb/domain/timeline";
 import type { RecordView } from "@/lib/wb/records";
-import { CountUp } from "@/components/count-up";
 
 // The parts v1's strength bars use: medical, leave and off, others; present when there's no record.
 const KIND_PART: Record<WbRecordKind, "medical" | "leave" | "others"> = {
@@ -118,11 +117,11 @@ export function StatusPass({
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One of the pass's numbers: big, counting up, with what it is under it. */
+/** One of the pass's numbers: big, with what it is under it. */
 function Stat({ value, label, accent, children }: { value: number; label: string; accent?: boolean; children?: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 px-4 pt-3 pb-3.5">
-      <CountUp value={value} className={cn("font-mono text-[1.75rem]/tight font-semibold tracking-tight tabular-nums", accent && "text-primary")} />
+      <span className={cn("font-mono text-[1.75rem]/tight font-semibold tracking-tight tabular-nums", accent && "text-primary")}>{value}</span>
       <span className="text-[0.8125rem] leading-snug text-muted-foreground">{label}</span>
       {children && <span className="text-xs font-medium text-primary">{children}</span>}
     </div>

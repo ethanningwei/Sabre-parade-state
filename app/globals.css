@@ -229,38 +229,10 @@
 }
 
 /* ---------------------------------------------------------------- strength dial */
-/* The dial's number counts up from 0 (a registered integer animates; where
-   @property isn't supported it just shows the number). */
-@property --count {
-  syntax: "<integer>";
-  inherits: false;
-  initial-value: 0;
-}
-.count-up {
-  --count: var(--to);
-  counter-reset: n var(--count);
-}
-.count-up::after {
-  content: counter(n);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .count-up {
-    animation: count-up 600ms var(--ease-out);
-  }
-  /* each ring segment draws in from nothing */
-  .dial-seg {
-    animation: dial-draw 600ms var(--ease-out) both;
-  }
-}
-@keyframes count-up {
-  from {
-    --count: 0;
-  }
-}
-@keyframes dial-draw {
-  from {
-    stroke-dasharray: 0 400;
-  }
+/* The ring's colours fade in when the app opens (FirstOpenFade), not on every
+   return to Overview. Opacity only, so it stays under reduced motion. */
+.first-open {
+  animation: stamp-fade 240ms var(--ease-out) both;
 }
 
 /* ---------------------------------------------------------------- done moments */
