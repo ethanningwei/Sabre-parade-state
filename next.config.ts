@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
     // a parade state always reads fresh data on the server.
     staleTimes: { dynamic: 30 },
   },
+  // Phones keep our copy of Telegram's script for a day (files in public/ are
+  // otherwise checked again on every open)
+  headers: async () => [
+    {
+      source: "/telegram-web-app.js",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    },
+  ],
 };
 
 export default nextConfig;

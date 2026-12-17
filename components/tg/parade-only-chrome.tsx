@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { v1BackLeaves } from "@/lib/wb/domain/parade-links";
 import { useTapHaptics } from "./use-tap-haptics";
 import { useTelegramTheme } from "./use-telegram-theme";
-import { webApp } from "./webapp";
+import { TELEGRAM_SCRIPT, webApp } from "./webapp";
 
 // Telegram's chrome on v1 in parade-only mode, where v1 is the whole Mini App.
 // As BackToSabre, but with nowhere to leave to: the bottom-nav screens have no
@@ -34,5 +34,5 @@ export function ParadeOnlyChrome() {
     };
   }, [inTelegram, pathname, router]);
 
-  return <Script src="https://telegram.org/js/telegram-web-app.js" strategy="afterInteractive" onReady={onReady} />;
+  return <Script src={TELEGRAM_SCRIPT} strategy="afterInteractive" onReady={onReady} />;
 }

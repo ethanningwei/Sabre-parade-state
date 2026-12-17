@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Claude Code's worktrees: other checkouts, with their own builds
     ".claude/**",
+    // Telegram's own code (scripts/telegram-script.mjs)
+    "public/telegram-web-app.js",
   ]),
 ]);
 
