@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
 import { reach } from "@/lib/reach";
+import { NavPending } from "@/components/nav-pending";
 import { ShiftToggle } from "@/components/shift-toggle";
 import { StatusAvatar, StatusChip } from "@/components/status-chip";
 import { StrengthBar } from "@/components/strength-bar";
@@ -245,6 +246,7 @@ export function CampRoster({
             <h2 className="section-label">Serving here (Extra/RF/SOL)</h2>
             <Link href="/duties" className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-primary active:opacity-70">
               Manage
+              <NavPending />
             </Link>
           </div>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">

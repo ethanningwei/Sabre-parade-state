@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/authz";
 import { currentCoy } from "@/lib/data/current";
+import { NavPending } from "@/components/nav-pending";
 import { BottomNav } from "@/components/bottom-nav";
 import { UserMenu } from "@/components/user-menu";
 import { Logo } from "@/components/logo";
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="flex items-center gap-2.5">
             <Logo className="size-8 rounded-lg" />
             <span className="font-semibold tracking-tight">{coyRow.displayName}</span>
+            <NavPending />
           </Link>
           <UserMenu name={viewer.name} role={viewer.role} />
         </div>

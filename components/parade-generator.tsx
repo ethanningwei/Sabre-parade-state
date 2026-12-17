@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
 import { MAYBE_SENT, reach } from "@/lib/reach";
+import { NavPending } from "@/components/nav-pending";
 import { buzzError, buzzSuccess } from "@/components/tg/webapp";
 import { CaaChip } from "@/components/caa-chip";
 import { CopyButton } from "@/components/copy-button";
@@ -172,6 +173,7 @@ export function ParadeGenerator({
                     >
                       <span className="flex-1">{i.message}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                      <NavPending />
                     </Link>
                   </li>
                 ))}
@@ -213,6 +215,7 @@ export function ParadeGenerator({
               Telegram isn&apos;t set up yet. Add the chat ID in{" "}
               <Link href="/admin/settings" className="text-primary underline">
                 Admin › Coy settings
+                <NavPending />
               </Link>
               .
             </p>

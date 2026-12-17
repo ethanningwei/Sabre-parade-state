@@ -3,6 +3,7 @@
 import { ClipboardList, History, LayoutGrid, Settings, Shield, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NavPending } from "@/components/nav-pending";
 import { tick } from "@/components/tg/webapp";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-page pb-[env(safe-area-inset-bottom)]">
+    <nav className="group/nav fixed inset-x-0 bottom-0 z-30 border-t bg-page pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex h-16 max-w-2xl items-stretch justify-around px-2">
         {items.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
@@ -32,11 +33,15 @@ export function BottomNav({ isAdmin, homeSubunitId }: { isAdmin: boolean; homeSu
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  // the tapped tab lights up, and the old one dims, before its page is ready (NavPending)
+                  active
+                    ? "text-primary group-has-data-pending/nav:text-muted-foreground"
+                    : "text-muted-foreground hover:text-foreground has-data-pending:text-primary",
                 )}
               >
                 <Icon className={cn("size-5", active && "stroke-[2.25]")} />
                 {label}
+                <NavPending />
               </Link>
             </li>
           );

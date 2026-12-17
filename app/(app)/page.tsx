@@ -1,6 +1,7 @@
 import { desc, eq, isNotNull } from "drizzle-orm";
 import { AlertTriangle, CheckCircle2, ChevronRight, Moon } from "lucide-react";
 import Link from "next/link";
+import { NavPending } from "@/components/nav-pending";
 import { CaaChip } from "@/components/caa-chip";
 import { StrengthBar } from "@/components/strength-bar";
 import { StrengthDial } from "@/components/strength-dial";
@@ -81,6 +82,7 @@ export default async function OverviewPage() {
             </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          <NavPending />
         </Link>
       </section>
 
@@ -104,6 +106,7 @@ export default async function OverviewPage() {
                     </span>
                   </div>
                   <StrengthBar strength={strengthOf(s.camps, s.subunit.isHq)} />
+                  <NavPending />
                 </Link>
                 {subIssues > 0 && (
                   <p className="text-xs font-medium text-issue">
@@ -127,6 +130,7 @@ export default async function OverviewPage() {
                             <span className="text-muted-foreground">/{c.total}</span>
                           </span>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                          <NavPending />
                         </Link>
                       </li>
                     ))}
@@ -176,6 +180,7 @@ export default async function OverviewPage() {
                   )}
                 </div>
               </Card>
+              <NavPending />
             </Link>
           );
         })}
