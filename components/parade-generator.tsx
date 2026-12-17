@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Loader2, RefreshCw, Send } from "lucide-re
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { MAYBE_SENT, reach } from "@/lib/reach";
 import { buzzError, buzzSuccess } from "@/components/tg/webapp";
 import { CaaChip } from "@/components/caa-chip";
 import { CopyButton } from "@/components/copy-button";
@@ -75,7 +76,7 @@ export function ParadeGenerator({
 
   function generate() {
     startGenerate(async () => {
-      const res = await generateParadeState(caa);
+      const res = await reach(generateParadeState(caa));
       if (!res.ok) {
         buzzError();
         return void toast.error(res.error);
@@ -98,7 +99,7 @@ export function ParadeGenerator({
   function send() {
     if (!result) return;
     startSend(async () => {
-      const res = await sendParadeState(result.id);
+      const res = await reach(sendParadeState(result.id), MAYBE_SENT);
       setConfirming(false);
       if (res.ok) {
         buzzSuccess();

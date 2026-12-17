@@ -3,6 +3,7 @@
 import { Loader2, Send } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { MAYBE_SENT, reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,7 +61,7 @@ export function SettingsForm(props: {
           disabled={!dirty || saving}
           onClick={() =>
             startSave(async () => {
-              const res = await updateCoySettings({ displayName, telegramChatId: chatId, telegramThreadId: threadId });
+              const res = await reach(updateCoySettings({ displayName, telegramChatId: chatId, telegramThreadId: threadId }));
               if (res.ok) toast.success("Saved");
               else toast.error(res.error);
             })
@@ -86,7 +87,7 @@ export function SettingsForm(props: {
           disabled={!props.tokenSet || !props.telegramChatId || dirty || testing}
           onClick={() =>
             startTest(async () => {
-              const res = await sendTestMessage();
+              const res = await reach(sendTestMessage(), MAYBE_SENT);
               if (res.ok) toast.success("Test message sent. Check the chat.");
               else toast.error(res.error);
             })

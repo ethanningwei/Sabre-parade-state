@@ -3,6 +3,7 @@
 import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -113,17 +114,19 @@ function StatusForm({
 
   function save() {
     startTransition(async () => {
-      const res = await setStatus({
-        personIds: people.map((p) => p.id),
-        status,
-        otherReason,
-        startDate: startDate || null,
-        startTime: fromInput(startTime),
-        endDate: endDate || null,
-        endTime: fromInput(endTime),
-        maTiming: fromInput(maTiming) ?? "",
-        maLocation,
-      });
+      const res = await reach(
+        setStatus({
+          personIds: people.map((p) => p.id),
+          status,
+          otherReason,
+          startDate: startDate || null,
+          startTime: fromInput(startTime),
+          endDate: endDate || null,
+          endTime: fromInput(endTime),
+          maTiming: fromInput(maTiming) ?? "",
+          maLocation,
+        }),
+      );
       if (res.ok) {
         toast.success(status === "PRESENT" ? "Marked present" : `Saved as ${STATUS_LABEL[status]}`);
         onSaved();

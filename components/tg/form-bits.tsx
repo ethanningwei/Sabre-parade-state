@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { ActionResult } from "@/lib/actions/shared";
+import { reach } from "@/lib/reach";
 import { bigButtonClass } from "./ui";
 import { useMainButton } from "./use-main-button";
 import { buzzError, buzzSuccess, tick } from "./webapp";
@@ -34,8 +35,7 @@ export function useAction() {
   const call = <T,>(fn: () => Promise<ActionResult<T>>, onOk: (data: T) => void) =>
     start(async () => {
       setError(null);
-      // a dropped connection rejects instead of returning a result
-      const res = await fn().catch((): ActionResult<T> => ({ ok: false, error: "Couldn't reach Sabre. Check your signal and try again." }));
+      const res = await reach(fn());
       if (!res.ok) {
         setError(res.error);
         buzzError();

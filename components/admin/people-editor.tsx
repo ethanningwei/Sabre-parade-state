@@ -3,6 +3,7 @@
 import { Loader2, Plus, Search, UserMinus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { MAYBE_ADDED, NO_SIGNAL, reach } from "@/lib/reach";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -155,7 +156,7 @@ function PersonForm({
         disabled={pending || !rank.trim() || !name.trim() || !campId}
         onClick={() =>
           startTransition(async () => {
-            const res = await savePerson({ personId: person?.id, campId, rank, name, role });
+            const res = await reach(savePerson({ personId: person?.id, campId, rank, name, role }), person ? NO_SIGNAL : MAYBE_ADDED);
             if (res.ok) {
               toast.success(person ? "Saved" : `${rank} ${name} added`);
               onDone();
@@ -184,7 +185,7 @@ function PersonForm({
             <AlertDialogAction
               onClick={() =>
                 startTransition(async () => {
-                  const res = await removePerson(person!.id);
+                  const res = await reach(removePerson(person!.id));
                   if (res.ok) {
                     toast.success("Removed");
                     onDone();

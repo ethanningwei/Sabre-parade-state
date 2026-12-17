@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +39,7 @@ export function StructureEditor({ subunits }: { subunits: Sub[] }) {
 
   function act(fn: () => Promise<ActionResult<unknown>>, ok?: string) {
     startTransition(async () => {
-      const res = await fn();
+      const res = await reach(fn());
       if (res.ok) {
         if (ok) toast.success(ok);
         setEditing(null);

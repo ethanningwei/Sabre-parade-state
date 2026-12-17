@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCheck, ListChecks, Moon, Search, X } from "lucide-r
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { reach } from "@/lib/reach";
 import { ShiftToggle } from "@/components/shift-toggle";
 import { StatusAvatar, StatusChip } from "@/components/status-chip";
 import { StrengthBar } from "@/components/strength-bar";
@@ -103,9 +104,11 @@ export function CampRoster({
 
   function markPresent(ids: string[]) {
     startTransition(async () => {
-      const res = await setStatus({ personIds: ids, status: "PRESENT" });
-      if (res.ok) toast.success(ids.length > 1 ? `${ids.length} marked present` : "Marked present");
-      else toast.error(res.error);
+      const res = await reach(setStatus({ personIds: ids, status: "PRESENT" }));
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(ids.length > 1 ? `${ids.length} marked present` : "Marked present");
+      setSelecting(false);
+      setSelected(new Set());
     });
   }
 
@@ -270,11 +273,7 @@ export function CampRoster({
               variant="outline"
               className="ml-auto"
               disabled={!selected.size || pending}
-              onClick={() => {
-                markPresent([...selected]);
-                setSelecting(false);
-                setSelected(new Set());
-              }}
+              onClick={() => markPresent([...selected])}
             >
               <CheckCheck /> Present
             </Button>

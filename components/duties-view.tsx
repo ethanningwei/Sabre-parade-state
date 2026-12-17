@@ -3,6 +3,7 @@
 import { AlertTriangle, Info, Loader2, Plus, Search, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
+import { MAYBE_ADDED, NO_SIGNAL, reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -225,18 +226,21 @@ function DutyForm({
 
   function save() {
     startTransition(async () => {
-      const res = await saveDuty({
-        id: duty?.id,
-        type,
-        rank: needsPerson ? "" : rank,
-        name: needsPerson ? "" : name,
-        personId: needsPerson ? personId : null,
-        campId: isSol ? null : campId || null,
-        startDate: startDate || null,
-        startTime: fromInput(startTime),
-        endDate: endDate || null,
-        endTime: fromInput(endTime),
-      });
+      const res = await reach(
+        saveDuty({
+          id: duty?.id,
+          type,
+          rank: needsPerson ? "" : rank,
+          name: needsPerson ? "" : name,
+          personId: needsPerson ? personId : null,
+          campId: isSol ? null : campId || null,
+          startDate: startDate || null,
+          startTime: fromInput(startTime),
+          endDate: endDate || null,
+          endTime: fromInput(endTime),
+        }),
+        duty ? NO_SIGNAL : MAYBE_ADDED,
+      );
       if (res.ok) {
         toast.success("Saved");
         onDone();
@@ -247,7 +251,7 @@ function DutyForm({
   function end() {
     if (!duty) return;
     startTransition(async () => {
-      const res = await endDuty(duty.id);
+      const res = await reach(endDuty(duty.id));
       if (res.ok) {
         toast.success(`${duty.rank} ${duty.name} removed`);
         onDone();

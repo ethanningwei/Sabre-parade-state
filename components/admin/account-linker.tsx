@@ -7,6 +7,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { Input } from "@/components/ui/input";
 import { linkTelegramAccount } from "@/lib/actions/accounts";
 import { toast } from "@/lib/toast";
+import { reach } from "@/lib/reach";
 
 interface Account {
   memberId: string;
@@ -60,7 +61,7 @@ function LinkForm({ account, people, onDone }: { account: Account; people: Roste
 
   function save(personId: string | null) {
     startTransition(async () => {
-      const res = await linkTelegramAccount({ memberId: account.memberId, personId });
+      const res = await reach(linkTelegramAccount({ memberId: account.memberId, personId }));
       if (!res.ok) return void toast.error(res.error);
       const { name, now } = res.data;
       toast.success(personId ? `Linked to ${name}${now ? "" : ". It shows from the next time they open the app."}` : "Unlinked");
