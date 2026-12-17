@@ -6,15 +6,16 @@ export default function Loading() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
       <div className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-6 w-32 rounded-full" />
+        {/* on a phone the chip takes its own line, as on the page */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Skeleton className="my-0.5 h-4 w-32" />
+          <Skeleton className="h-6 w-62 rounded-full" />
         </div>
         <div className="flex items-center gap-5">
           <div className="size-33 shrink-0 rounded-full border-[14px] border-muted" />
-          <div className="flex flex-1 flex-col gap-2.5">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center gap-2">
+          <div className="flex flex-1 flex-col gap-1.5">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex h-5 items-center gap-2">
                 <Skeleton className="size-2.5 rounded-[3px]" />
                 <Skeleton className="h-3.5 flex-1" />
                 <Skeleton className="h-3.5 w-7" />
@@ -24,7 +25,7 @@ export default function Loading() {
         </div>
         <div className="-mx-4 flex min-h-14 items-center gap-3 border-t px-4 py-3">
           <Skeleton className="size-7 rounded-full" />
-          <div className="flex flex-1 flex-col gap-1.5">
+          <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-48" />
             <Skeleton className="h-3 w-32" />
           </div>

@@ -46,7 +46,7 @@ export default async function OverviewPage() {
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="section-label">Present strength</p>
           <CaaChip label={`CAA ${ddmmyy(caa.date)} ${caa.time}H${phase === "ROT" ? " · ROT" : ""}`} />
         </div>
