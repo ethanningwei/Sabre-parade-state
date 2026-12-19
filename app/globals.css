@@ -314,29 +314,16 @@
 }
 
 /* ---------------------------------------------------------------- screen changes */
-/* PageTransition: the old screen fades out, then the new one fades in. Opacity
-   only (no slides: Telegram's Back is a popstate and can't say "back"), so it
-   doesn't fight the Mini App's .tg-enter, and it stays under reduced motion. */
-::view-transition-old(.page-out) {
-  animation: 100ms var(--ease-out) both page-fade reverse;
-}
-::view-transition-new(.page-in) {
-  animation: 150ms var(--ease-out) 50ms both page-fade;
+/* PageTransition: the new screen fades in. A plain animation, not a View
+   Transition: WebKit (Telegram on iPhone) drew the screen snapshots over the
+   header and bottom nav. Opacity only, so it stays under reduced motion and
+   doesn't fight the Mini App's .tg-enter. */
+.page-in {
+  animation: page-fade 150ms var(--ease-out) both;
 }
 @keyframes page-fade {
   from {
     opacity: 0;
-  }
-}
-/* taps during the fade reach the new screen */
-::view-transition {
-  pointer-events: none;
-}
-/* reduced motion: keep the crossfade, drop anything that moves */
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
   }
 }
 
