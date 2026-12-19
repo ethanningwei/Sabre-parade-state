@@ -4,8 +4,6 @@ import { AlertTriangle, ChevronRight, Loader2, RefreshCw, Send } from "lucide-re
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
-import { MAYBE_SENT, reach } from "@/lib/reach";
-import { NavPending } from "@/components/nav-pending";
 import { buzzError, buzzSuccess } from "@/components/tg/webapp";
 import { CaaChip } from "@/components/caa-chip";
 import { CopyButton } from "@/components/copy-button";
@@ -77,7 +75,7 @@ export function ParadeGenerator({
 
   function generate() {
     startGenerate(async () => {
-      const res = await reach(generateParadeState(caa));
+      const res = await generateParadeState(caa);
       if (!res.ok) {
         buzzError();
         return void toast.error(res.error);
@@ -100,7 +98,7 @@ export function ParadeGenerator({
   function send() {
     if (!result) return;
     startSend(async () => {
-      const res = await reach(sendParadeState(result.id), MAYBE_SENT);
+      const res = await sendParadeState(result.id);
       setConfirming(false);
       if (res.ok) {
         buzzSuccess();
@@ -112,10 +110,6 @@ export function ParadeGenerator({
       }
     });
   }
-
-  // one solid button at a time: Generate, then Send (or Copy, for who can't send); outline once sent
-  const sent = !!result && sentStamp?.id === result.id;
-  const sendReady = canSend && telegramReady;
 
   // group issues by where they are
   const groups: { scope: string; items: Issue[] }[] = [];
@@ -145,7 +139,7 @@ export function ParadeGenerator({
         </div>
       </div>
 
-      <Button size="lg" variant={result ? "outline" : "default"} onClick={generate} disabled={generating || !date || !time}>
+      <Button size="lg" onClick={generate} disabled={generating || !date || !time}>
         {generating ? <Loader2 className="animate-spin" /> : result ? <RefreshCw /> : null}
         {result ? "Regenerate" : "Generate parade state"}
       </Button>
@@ -173,7 +167,6 @@ export function ParadeGenerator({
                     >
                       <span className="flex-1">{i.message}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                      <NavPending />
                     </Link>
                   </li>
                 ))}
@@ -185,7 +178,7 @@ export function ParadeGenerator({
 
       {result && (
         <section className="flex flex-col gap-3">
-          {sent && sentStamp && (
+          {sentStamp?.id === result.id && (
             <div role="status" className="stamp-in flex flex-col items-center gap-1 rounded-2xl bg-card px-4 py-6 text-center">
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-present" aria-hidden>
                 <circle cx="12" cy="12" r="10" opacity=".3" />
@@ -196,11 +189,11 @@ export function ParadeGenerator({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <CopyButton text={result.text} size="lg" variant={sendReady ? "outline" : "default"} className="h-11 flex-1" />
+            <CopyButton text={result.text} size="lg" className="h-11 flex-1" />
             {canSend && (
               <Button
                 size="lg"
-                variant={sendReady && !sent ? "default" : "outline"}
+                variant="secondary"
                 className="h-11 flex-1"
                 disabled={!telegramReady || sending}
                 onClick={() => setConfirming(true)}
@@ -215,7 +208,6 @@ export function ParadeGenerator({
               Telegram isn&apos;t set up yet. Add the chat ID in{" "}
               <Link href="/admin/settings" className="text-primary underline">
                 Admin › Coy settings
-                <NavPending />
               </Link>
               .
             </p>

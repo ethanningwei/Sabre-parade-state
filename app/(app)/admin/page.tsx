@@ -2,7 +2,6 @@ import { Building2, ChevronRight, History, Link2, MessageSquare, Users } from "l
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/authz";
 import { paradeOnlyPage } from "@/lib/flags";
-import { NavPending } from "@/components/nav-pending";
 
 export default async function AdminPage() {
   await requireAdminPage();
@@ -40,7 +39,6 @@ export default async function AdminPage() {
                 <span className="rounded-full bg-issue px-2 py-0.5 text-xs font-semibold text-white">{badge}</span>
               ) : null}
               <ChevronRight className="size-4 text-muted-foreground" />
-              <NavPending />
             </Link>
           </li>
         ))}

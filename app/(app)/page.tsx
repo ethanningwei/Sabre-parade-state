@@ -1,7 +1,6 @@
 import { desc, eq, isNotNull } from "drizzle-orm";
 import { AlertTriangle, CheckCircle2, ChevronRight, Moon } from "lucide-react";
 import Link from "next/link";
-import { NavPending } from "@/components/nav-pending";
 import { CaaChip } from "@/components/caa-chip";
 import { StrengthBar } from "@/components/strength-bar";
 import { StrengthDial } from "@/components/strength-dial";
@@ -47,7 +46,7 @@ export default async function OverviewPage() {
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-4 rounded-2xl bg-card px-4 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <p className="section-label">Present strength</p>
           <CaaChip label={`CAA ${ddmmyy(caa.date)} ${caa.time}H${phase === "ROT" ? " · ROT" : ""}`} />
         </div>
@@ -82,7 +81,6 @@ export default async function OverviewPage() {
             </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          <NavPending />
         </Link>
       </section>
 
@@ -106,7 +104,6 @@ export default async function OverviewPage() {
                     </span>
                   </div>
                   <StrengthBar strength={strengthOf(s.camps, s.subunit.isHq)} />
-                  <NavPending />
                 </Link>
                 {subIssues > 0 && (
                   <p className="text-xs font-medium text-issue">
@@ -130,7 +127,6 @@ export default async function OverviewPage() {
                             <span className="text-muted-foreground">/{c.total}</span>
                           </span>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                          <NavPending />
                         </Link>
                       </li>
                     ))}
@@ -180,7 +176,6 @@ export default async function OverviewPage() {
                   )}
                 </div>
               </Card>
-              <NavPending />
             </Link>
           );
         })}

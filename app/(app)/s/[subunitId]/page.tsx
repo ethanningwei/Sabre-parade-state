@@ -1,7 +1,6 @@
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { NavPending } from "@/components/nav-pending";
 import { SabreLock } from "@/components/sabre-lock";
 import { ShiftToggle } from "@/components/shift-toggle";
 import { StrengthBar } from "@/components/strength-bar";
@@ -10,6 +9,7 @@ import { canEditCamp, requireViewer } from "@/lib/authz";
 import { currentLocked, currentParade } from "@/lib/data/current";
 import { computeCoy, currentCaa, validate } from "@/lib/parade";
 import { strengthOf } from "@/lib/status";
+import { CountUp } from "@/components/count-up";
 
 export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]">) {
   const { subunitId } = await params;
@@ -32,7 +32,7 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
           <p className="text-sm text-muted-foreground">{state.camps.some((c) => canEdit(c.camp.id)) ? `Tap a ${phase === "ROT" ? "section" : "camp"} to update attendance` : "View only"}</p>
         </div>
         <p className="font-mono text-2xl font-semibold tabular-nums">
-          {state.present}
+          <CountUp value={state.present} />
           <span className="text-base text-muted-foreground">/{state.total}</span>
         </p>
       </div>
@@ -54,7 +54,6 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
                     </span>
                   )}
                   <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
-                  <NavPending />
                 </Link>
               </div>
               <Link href={`/c/${c.camp.id}`} className="flex flex-col gap-2">
@@ -80,7 +79,6 @@ export default async function SubunitPage({ params }: PageProps<"/s/[subunitId]"
                   </span>
                 </div>
                 <StrengthBar strength={strengthOf([c], state.subunit.isHq)} />
-                <NavPending />
               </Link>
               {/* ROT's sections are always on shift: no toggle (mockup 11) */}
               {!state.subunit.isHq && phase !== "ROT" && (

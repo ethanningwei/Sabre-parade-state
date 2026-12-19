@@ -1,7 +1,6 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { NavPending } from "@/components/nav-pending";
 import { AdminHeader } from "@/components/admin-header";
 import { Input } from "@/components/ui/input";
 import { requireAdminPage } from "@/lib/authz";
@@ -54,8 +53,8 @@ export default async function ChangesPage({ searchParams }: PageProps<"/admin/ch
       ))}
       {(page > 1 || more) && (
         <nav className="flex justify-between" aria-label="Pages">
-          {page > 1 ? <Link href={href(page - 1)} className={pageLink}>Newer<NavPending /></Link> : <span />}
-          {more && <Link href={href(page + 1)} className={pageLink}>Older<NavPending /></Link>}
+          {page > 1 ? <Link href={href(page - 1)} className={pageLink}>Newer</Link> : <span />}
+          {more && <Link href={href(page + 1)} className={pageLink}>Older</Link>}
         </nav>
       )}
     </div>

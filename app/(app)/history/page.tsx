@@ -7,7 +7,6 @@ import { db } from "@/lib/db";
 import { paradeState, user } from "@/lib/db/schema";
 import { formatSgt } from "@/lib/format";
 import { ddmmyy } from "@/lib/parade/time";
-import { NavPending } from "@/components/nav-pending";
 
 export default async function HistoryPage() {
   const [, coyRow] = await Promise.all([requireViewer(), currentCoy()]);
@@ -66,7 +65,6 @@ export default async function HistoryPage() {
                       </span>
                     )}
                     <ChevronRight className="size-4 text-muted-foreground" />
-                    <NavPending />
                   </Link>
                 </li>
               );

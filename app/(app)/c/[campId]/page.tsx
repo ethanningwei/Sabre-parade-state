@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { NavPending } from "@/components/nav-pending";
 import { CampRoster } from "@/components/camp-roster";
 import { SabreLock } from "@/components/sabre-lock";
 import { canEditCamp, requireViewer } from "@/lib/authz";
@@ -39,7 +38,6 @@ export default async function CampPage({ params, searchParams }: PageProps<"/c/[
         >
           <ChevronLeft className="size-4" />
           {sub.subunit.name}
-          <NavPending />
         </Link>
         {sabre?.manpower && (
           <a href={sabre.manpower} className="-mr-1 inline-flex min-h-11 items-center gap-0.5 text-sm font-medium text-primary active:opacity-70">

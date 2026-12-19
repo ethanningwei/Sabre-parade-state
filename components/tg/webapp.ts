@@ -1,8 +1,5 @@
 // The slice of telegram-web-app.js (core.telegram.org/bots/webapps) the Mini App uses.
 
-/** The script from our own site, not telegram.org's slow one (scripts/telegram-script.mjs). Parade-only mode's. */
-export const TELEGRAM_SCRIPT = "/telegram-web-app.js";
-
 export interface TelegramWebApp {
   initData: string;
   initDataUnsafe: { start_param?: string };

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { PART_LABEL, STRENGTH_PARTS, type Strength, type StrengthPart } from "@/lib/status";
-import { FirstOpenFade } from "@/components/first-open-fade";
+import { CountUp } from "@/components/count-up";
 
 const PART_STROKE: Record<StrengthPart, string> = {
   present: "stroke-present",
@@ -22,8 +22,7 @@ const C = 2 * Math.PI * R;
 
 /**
  * Overview's ring: the coy's men split by part, the present strength (Extra/RF/SOL
- * included, as printed) in the middle, and a legend beside it. The number is plain
- * text on purpose: iPhones don't redraw digits that CSS counts up.
+ * included, as printed) counting up in the middle, and a legend beside it.
  */
 export function StrengthDial({ strength, present }: { strength: Strength; present: number }) {
   const shown = STRENGTH_PARTS.filter((k) => strength.parts[k] > 0);
@@ -41,24 +40,22 @@ export function StrengthDial({ strength, present }: { strength: Strength; presen
       <div className="relative size-33 shrink-0">
         <svg viewBox="0 0 132 132" className="size-full -rotate-90" role="img" aria-label={`${present} of ${strength.total} present`}>
           <circle cx="66" cy="66" r={R} fill="none" strokeWidth="14" className="stroke-muted" />
-          <FirstOpenFade>
-            {segments.map((s) => (
-              <circle
-                key={s.k}
-                cx="66"
-                cy="66"
-                r={R}
-                fill="none"
-                strokeWidth="14"
-                strokeDasharray={`${s.dash} ${C}`}
-                strokeDashoffset={s.offset}
-                className={PART_STROKE[s.k]}
-              />
-            ))}
-          </FirstOpenFade>
+          {segments.map((s) => (
+            <circle
+              key={s.k}
+              cx="66"
+              cy="66"
+              r={R}
+              fill="none"
+              strokeWidth="14"
+              strokeDasharray={`${s.dash} ${C}`}
+              strokeDashoffset={s.offset}
+              className={cn("dial-seg", PART_STROKE[s.k])}
+            />
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-          <span className="font-mono text-4xl/none font-semibold tracking-tight tabular-nums">{present}</span>
+          <CountUp value={present} className="font-mono text-4xl/none font-semibold tracking-tight tabular-nums" />
           <span className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">of {strength.total}</span>
         </div>
       </div>

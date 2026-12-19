@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTelegramTheme } from "./use-telegram-theme";
-import { TELEGRAM_SCRIPT, webApp } from "./webapp";
+import { webApp } from "./webapp";
 
 /** Parade-only mode's /tg: signs in with Telegram's launch data, then loads the parade state in its place. */
 export function ParadeOnlyEntry() {
@@ -38,10 +38,10 @@ export function ParadeOnlyEntry() {
   return (
     <main className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
       <Script
-        src={TELEGRAM_SCRIPT}
+        src="https://telegram.org/js/telegram-web-app.js"
         strategy="afterInteractive"
         onReady={() => void open()}
-        onError={() => setError({ text: "Couldn't load. Check your signal, then close this and open it again.", retry: false })}
+        onError={() => setError({ text: "Couldn't reach Telegram. Close this and open it again.", retry: false })}
       />
       <Logo className="size-14 rounded-2xl" />
       {error ? (

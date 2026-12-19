@@ -21,19 +21,20 @@ function ago(ms: number): string {
 }
 
 /**
- * "CAA 0800H ● updated 4 min ago", the dot softly pulsing: how long ago this screen was
- * loaded, so you know the numbers are fresh before pasting them. The server has
- * no clock to share, but a page is always "just now" as it loads, so the chip is
- * full width from the first paint and nothing moves when it hydrates.
+ * "CAA 0800H · updated 4 min ago" with a soft pulsing dot: how long ago this
+ * screen was loaded, so you know the numbers are fresh before pasting them.
+ * Server render shows the CAA alone (no clock), so it hydrates cleanly.
  */
 export function CaaChip({ label, className }: { label: string; className?: string }) {
   const [loaded] = useState(() => clock());
-  const now = useSyncExternalStore(subscribe, clock, () => loaded);
+  const now = useSyncExternalStore(subscribe, clock, () => null);
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary whitespace-nowrap tabular-nums", className)}>
-      {label}
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary tabular-nums", className)}>
       <span aria-hidden className="live-dot size-1.5 rounded-full bg-present" />
-      <span className="font-medium text-primary/80">updated {ago(Math.max(0, now - loaded))}</span>
+      <span>
+        {label}
+        {now !== null && <span className="font-medium text-primary/80"> · updated {ago(Math.max(0, now - loaded))}</span>}
+      </span>
     </span>
   );
 }

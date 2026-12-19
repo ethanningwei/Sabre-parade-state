@@ -4,8 +4,6 @@ import { AlertTriangle, CheckCheck, ListChecks, Moon, Search, X } from "lucide-r
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "@/lib/toast";
-import { reach } from "@/lib/reach";
-import { NavPending } from "@/components/nav-pending";
 import { ShiftToggle } from "@/components/shift-toggle";
 import { StatusAvatar, StatusChip } from "@/components/status-chip";
 import { StrengthBar } from "@/components/strength-bar";
@@ -17,6 +15,7 @@ import { setStatus } from "@/lib/actions/attendance";
 import type { DutyType, IssueCode, SnapshotPerson } from "@/lib/parade/types";
 import { absenceSummary, type Strength } from "@/lib/status";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/components/count-up";
 
 type Filter = "all" | "absent" | "present" | "issues";
 const FILTER_DOT: Record<Exclude<Filter, "all">, string> = { absent: "bg-absent", present: "bg-present", issues: "bg-issue" };
@@ -105,11 +104,9 @@ export function CampRoster({
 
   function markPresent(ids: string[]) {
     startTransition(async () => {
-      const res = await reach(setStatus({ personIds: ids, status: "PRESENT" }));
-      if (!res.ok) return void toast.error(res.error);
-      toast.success(ids.length > 1 ? `${ids.length} marked present` : "Marked present");
-      setSelecting(false);
-      setSelected(new Set());
+      const res = await setStatus({ personIds: ids, status: "PRESENT" });
+      if (res.ok) toast.success(ids.length > 1 ? `${ids.length} marked present` : "Marked present");
+      else toast.error(res.error);
     });
   }
 
@@ -125,7 +122,7 @@ export function CampRoster({
           </p>
         </div>
         <p className="font-mono text-2xl font-semibold tabular-nums">
-          {present}
+          <CountUp value={present} />
           <span className="text-base text-muted-foreground">/{total}</span>
         </p>
       </div>
@@ -246,7 +243,6 @@ export function CampRoster({
             <h2 className="section-label">Serving here (Extra/RF/SOL)</h2>
             <Link href="/duties" className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-primary active:opacity-70">
               Manage
-              <NavPending />
             </Link>
           </div>
           <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card">
@@ -275,7 +271,11 @@ export function CampRoster({
               variant="outline"
               className="ml-auto"
               disabled={!selected.size || pending}
-              onClick={() => markPresent([...selected])}
+              onClick={() => {
+                markPresent([...selected]);
+                setSelecting(false);
+                setSelected(new Set());
+              }}
             >
               <CheckCheck /> Present
             </Button>

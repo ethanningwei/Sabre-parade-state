@@ -4,7 +4,6 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { NavPending } from "@/components/nav-pending";
 import { CopyButton } from "@/components/copy-button";
 import { requireViewer } from "@/lib/authz";
 import { db } from "@/lib/db";
@@ -29,7 +28,6 @@ export default async function HistoryItemPage({ params }: PageProps<"/history/[i
     <div className="flex flex-col gap-4">
       <Link href="/history" className="-my-1.5 -ml-1 inline-flex min-h-11 w-fit items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground active:text-foreground">
         <ChevronLeft className="size-4" /> History
-        <NavPending />
       </Link>
       <div className="px-1">
         <h1 className="text-title font-semibold tracking-tight">
